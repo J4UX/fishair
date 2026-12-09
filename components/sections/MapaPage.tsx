@@ -73,14 +73,14 @@ function WaterbodyRow({
       onClick={() => onSelect(waterbody)}
       aria-pressed={selected}
       className={cn(
-        "grid w-full cursor-pointer gap-1.5 rounded-lg border p-3 text-left transition-colors select-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none",
+        "grid w-full min-w-0 cursor-pointer gap-1.5 rounded-lg border p-3 text-left transition-colors select-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none",
         selected
           ? "border-primary/25 bg-secondary"
           : "border-transparent hover:bg-secondary/60"
       )}
     >
-      <span className="flex items-start justify-between gap-2">
-        <span className="min-w-0 truncate text-sm font-medium">
+      <span className="flex min-w-0 items-start justify-between gap-2">
+        <span className="min-w-0 flex-1 truncate text-sm font-medium">
           {waterbody.name}
         </span>
         <Badge variant={getBiteBadgeVariant(tier)} className="shrink-0">
@@ -134,7 +134,13 @@ export function MapaPage() {
   const [listOpen, setListOpen] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
+  const [desktopPanel, setDesktopPanel] = useState<"filters" | "list">("list")
   const isSearching = query.trim().length > 0
+  const activeFilterCount =
+    (filters.type !== "all" ? 1 : 0) +
+    (filters.region !== "all" ? 1 : 0) +
+    (filters.species !== "all" ? 1 : 0) +
+    (filters.condition !== "all" ? 1 : 0)
 
   useEffect(() => {
     let cancelled = false
@@ -329,7 +335,7 @@ export function MapaPage() {
   ) : listItems.length === 0 ? (
     emptyList
   ) : (
-    <div className="grid gap-1 p-2">
+    <div className="grid min-w-0 gap-1 p-2">
       {listItems.map((waterbody) => (
         <WaterbodyRow
           key={waterbody.id}
@@ -376,24 +382,71 @@ export function MapaPage() {
 
           {!isSearching ? (
             <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background/95 shadow-lg backdrop-blur-md">
-              <div className="max-h-[42dvh] shrink-0 overflow-y-auto border-b border-border p-4">
-                <MapFilters
-                  filters={filters}
-                  onChange={handleFilterChange}
-                  onReset={resetFilters}
-                />
+              <div className="grid shrink-0 grid-cols-2 gap-1 border-b border-border p-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={desktopPanel === "filters" ? "default" : "ghost"}
+                  onClick={() => setDesktopPanel("filters")}
+                  className="justify-center gap-1.5"
+                >
+                  <SlidersHorizontal className="size-3.5" />
+                  {t("filters.title")}
+                  {activeFilterCount > 0 ? (
+                    <span className="text-xs opacity-80">
+                      ({activeFilterCount})
+                    </span>
+                  ) : null}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={desktopPanel === "list" ? "default" : "ghost"}
+                  onClick={() => setDesktopPanel("list")}
+                  className="min-w-0 justify-center gap-1 px-2"
+                >
+                  <List className="size-3.5 shrink-0" />
+                  <span className="min-w-0 truncate">{t("map.listTitle")}</span>
+                  <span className="shrink-0 text-[11px] tabular-nums opacity-70">
+                    ({numberFormatter.format(uniqueCount)})
+                  </span>
+                </Button>
               </div>
-              <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3">
-                <h2 className="text-sm font-semibold">
-                  {t("map.listTitle")}
-                </h2>
-                <span className="text-xs text-muted-foreground">
-                  {t("map.results", { count: uniqueCount })}
-                </span>
-              </div>
-              <ScrollArea className="min-h-0 flex-1">
-                {listContent}
-              </ScrollArea>
+
+              {desktopPanel === "filters" ? (
+                <>
+                  <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+                    <MapFilters
+                      filters={filters}
+                      onChange={handleFilterChange}
+                      onReset={resetFilters}
+                    />
+                  </div>
+                  <div className="shrink-0 border-t border-border p-3">
+                    <Button
+                      type="button"
+                      className="w-full"
+                      onClick={() => setDesktopPanel("list")}
+                    >
+                      {t("map.showResults", { count: uniqueCount })}
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3">
+                    <h2 className="text-sm font-semibold">
+                      {t("map.listTitle")}
+                    </h2>
+                    <span className="text-xs text-muted-foreground">
+                      {t("map.results", { count: uniqueCount })}
+                    </span>
+                  </div>
+                  <ScrollArea className="min-h-0 min-w-0 flex-1">
+                    {listContent}
+                  </ScrollArea>
+                </>
+              )}
             </div>
           ) : null}
         </div>

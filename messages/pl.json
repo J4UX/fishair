@@ -163,7 +163,8 @@
       "listTitle": "Lista łowisk",
       "demoNotice": "Dane demonstracyjne: warunki i gatunki są generowane na potrzeby prototypu.",
       "closePanel": "Zamknij panel",
-      "clickForDetails": "Kliknij, aby zobaczyć szczegóły"
+      "clickForDetails": "Kliknij, aby zobaczyć szczegóły",
+      "showResults": "Pokaż wyniki ({count, number})"
     },
     "regions": {
       "warminskoMazurskie": "Warmińsko-Mazurskie",
