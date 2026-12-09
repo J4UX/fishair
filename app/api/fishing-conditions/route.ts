@@ -1,5 +1,4 @@
-import { NextResponse } from "next/server";
-import payload from "payload";
+import { NextResponse } from "next/server"
 
 interface SpeciesPreferences {
   category: "predatory" | "cyprinid" | "salmonid" | "marine" | string;

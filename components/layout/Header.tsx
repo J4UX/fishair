@@ -1,13 +1,15 @@
-"use client";
+"use client"
 
-import { useState } from "react";
-import { useTranslations } from "next-intl";
-import { Link, usePathname } from "@/src/i18n/navigation";
-import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { Menu } from "lucide-react";
-import { LocaleSwitcher } from "./LocaleSwitcher";
-import Image from "next/image";
+import { useState } from "react"
+import { useTranslations } from "next-intl"
+import { Menu } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
+import { BrandMark } from "@/components/layout/BrandMark"
+import { LocaleSwitcher } from "@/components/layout/LocaleSwitcher"
+import { Link, usePathname } from "@/src/i18n/navigation"
+import { cn } from "@/lib/utils"
 
 const navItems = [
   { key: "home", href: "/" },
@@ -15,75 +17,106 @@ const navItems = [
   { key: "alerts", href: "/alerty" },
   { key: "rybopedia", href: "/rybopedia" },
   { key: "profile", href: "/profil" },
-] as const;
+] as const
 
 export function Header() {
-  const t = useTranslations("nav");
-  const pathname = usePathname();
+  const t = useTranslations("nav")
+  const tCommon = useTranslations("common")
+  const pathname = usePathname()
+  const [isOpen, setIsOpen] = useState(false)
 
-  const [isOpen, setIsOpen] = useState(false);
+  const isActive = (href: string) =>
+    href === "/" ? pathname === "/" : pathname.startsWith(href)
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-2.5 transition-opacity hover:opacity-90">
-          <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg ring-offset-background focus-within:ring-2 focus-within:ring-ring">
-            <Image
-              src="/logo.jpg"
-              alt="FISH.AIR logo"
-              width={36}
-              height={36}
-              className="size-9 object-contain"
-              priority
-            />
-          </div>
-          <span className="text-xl font-bold tracking-tight">
-            <span className="text-primary">FISH</span>.AIR
-          </span>
-        </Link>
+    <header className="sticky top-0 z-50 border-b border-border/80 bg-background/90 backdrop-blur-md">
+      <div className="mx-auto grid h-16 max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-4 px-4 sm:px-6 lg:px-8">
+        <BrandMark />
 
-        {/* Desktop Navigation */}
-        <nav className="hidden items-center gap-1 md:flex">
-          {navItems.map((item) => (
-            <Link key={item.key} href={item.href}>
-              <Button
-                variant={pathname === item.href ? "secondary" : "ghost"}
-                className="text-sm font-medium"
+        <nav
+          className="hidden h-full items-center justify-center gap-1 md:flex"
+          aria-label={t("mainNavigation")}
+        >
+          {navItems.map((item) => {
+            const active = isActive(item.href)
+            return (
+              <Link
+                key={item.key}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "relative flex h-full select-none items-center rounded-md px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                  active
+                    ? "text-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
               >
                 {t(item.key)}
-              </Button>
-            </Link>
-          ))}
+                {active ? (
+                  <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-primary" />
+                ) : null}
+              </Link>
+            )
+          })}
         </nav>
 
-        <div className="flex items-center gap-2">
-          <LocaleSwitcher />
+        <div className="flex items-center justify-end gap-2">
+          <div className="hidden sm:block">
+            <LocaleSwitcher />
+          </div>
 
-          {/* Mobile Navigation */}
           <Sheet open={isOpen} onOpenChange={setIsOpen}>
-            <SheetTrigger render={<Button variant="ghost" size="icon" className="md:hidden" />}>
-              <Menu data-icon="inline-start" />
-              <span className="sr-only">Menu</span>
+            <SheetTrigger
+              render={
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="md:hidden"
+                  aria-label={t("menu")}
+                />
+              }
+            >
+              <Menu />
             </SheetTrigger>
-            <SheetContent side="right" className="w-[280px]">
-              <nav className="mt-8 flex flex-col gap-2">
-                {navItems.map((item) => (
-                  <Link key={item.key} href={item.href} onClick={() => setIsOpen(false)}>
-                    <Button
-                      variant={
-                        pathname === item.href ? "secondary" : "ghost"
-                      }
-                      className="w-full justify-start text-base"
-                    >
-                      {t(item.key)}
-                    </Button>
-                  </Link>
-                ))}
-              </nav>
+            <SheetContent
+              side="right"
+              closeLabel={tCommon("close")}
+              className="w-[300px] p-0"
+            >
+              <div className="grid gap-6 p-5">
+                <BrandMark className="pr-10" />
+                <nav className="grid gap-1" aria-label={t("mainNavigation")}>
+                  {navItems.map((item) => {
+                    const active = isActive(item.href)
+                    return (
+                      <Link
+                        key={item.key}
+                        href={item.href}
+                        onClick={() => setIsOpen(false)}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "flex select-none items-center rounded-lg px-3 py-2.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                          active
+                            ? "bg-secondary text-foreground"
+                            : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+                        )}
+                      >
+                        {t(item.key)}
+                      </Link>
+                    )
+                  })}
+                </nav>
+                <div className="grid gap-2 border-t border-border pt-4 sm:hidden">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {t("language")}
+                  </p>
+                  <LocaleSwitcher />
+                </div>
+              </div>
             </SheetContent>
           </Sheet>
         </div>
       </div>
     </header>
-  );
+  )
 }
