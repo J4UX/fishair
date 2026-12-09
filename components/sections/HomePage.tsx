@@ -189,10 +189,10 @@ export function HomePage() {
             <div className="grid grid-cols-2 gap-x-8 gap-y-12">
               {(
                 [
-                  "sandra",
-                  "wiktoria",
+                  "konstancja",
+                  "maria",
                   "olga",
-                  "krzysztof",
+                  "aleksander",
                 ] as const
               ).map((key) => {
                 const member = t.raw(`team.members.${key}`);

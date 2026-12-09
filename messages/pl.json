@@ -73,20 +73,20 @@
       "title": "Nasz Zespół",
       "description": "Jesteśmy grupą pasjonatów technologii i wędkarstwa, którzy połączyli siły, aby stworzyć narzędzie, jakiego sami zawsze potrzebowaliśmy.",
       "members": {
-        "sandra": {
-          "name": "Sandra Nguyễn",
+        "konstancja": {
+          "name": "Konstancja Krychowska",
           "role": ""
         },
-        "krzysztof": {
-          "name": "Krzysztof Bombola",
+        "maria": {
+          "name": "Maria Michalczyk",
           "role": ""
         },
         "olga": {
           "name": "Olga Szymczak",
           "role": ""
         },
-        "wiktoria": {
-          "name": "Wiktoria Bielejewska",
+        "aleksander": {
+          "name": "Aleksander Bentkowski",
           "role": ""
         }
       }

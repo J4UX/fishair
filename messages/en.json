@@ -73,20 +73,20 @@
       "title": "Our Team",
       "description": "We are a group of technology and fishing enthusiasts who joined forces to create the tool we always needed ourselves.",
       "members": {
-        "sandra": {
-          "name": "Sandra Nguyễn",
+        "konstancja": {
+          "name": "Konstancja Krychowska",
           "role": ""
         },
-        "krzysztof": {
-          "name": "Krzysztof Bombola",
+        "maria": {
+          "name": "Maria Michalczyk",
           "role": ""
         },
         "olga": {
           "name": "Olga Szymczak",
           "role": ""
         },
-        "wiktoria": {
-          "name": "Wiktoria Bielejewska",
+        "aleksander": {
+          "name": "Aleksander Bentkowski",
           "role": ""
         }
       }
