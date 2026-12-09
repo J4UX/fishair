@@ -46,6 +46,7 @@ export const DEFAULT_MAP_FILTERS: MapFilterState = {
 
 export interface WaterBody {
   id: string
+  osmId: string
   name: string
   type: WaterType
   lat: number
@@ -55,7 +56,7 @@ export interface WaterBody {
   species: FishKey[]
 }
 
-export type RawWaterBody = [string, WaterType, number, number]
+export type RawWaterBody = [string, WaterType, number, number, string]
 
 export const REGION_CENTERS: Array<{
   key: RegionKey
@@ -156,7 +157,7 @@ export function enrichWaterBody(
   row: RawWaterBody,
   index: number
 ): WaterBody {
-  const [name, type, lat, lon] = row
+  const [name, type, lat, lon, osmId] = row
   const hash = hashString(name)
   const biteChance = 35 + (hash % 61)
   const pool = SPECIES_BY_TYPE[type]
@@ -170,6 +171,7 @@ export function enrichWaterBody(
 
   return {
     id: `wb-${index}`,
+    osmId,
     name,
     type,
     lat,

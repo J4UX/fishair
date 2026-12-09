@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl"
 
 import { Container } from "@/components/layout/Container"
 import { BrandMark } from "@/components/layout/BrandMark"
-import { Link } from "@/src/i18n/navigation"
+import { Link, usePathname } from "@/src/i18n/navigation"
 
 const productLinks = [
   { key: "map", href: "/mapa" },
@@ -17,6 +17,10 @@ export function Footer() {
   const t = useTranslations("footer")
   const tNav = useTranslations("nav")
   const tCommon = useTranslations("common")
+  const pathname = usePathname()
+
+  // The map page is a fullscreen canvas below the header.
+  if (pathname.startsWith("/mapa")) return null
 
   return (
     <footer className="border-t border-border bg-secondary/30">

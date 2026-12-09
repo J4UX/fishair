@@ -24,21 +24,14 @@ export function BrandMark({
         className
       )}
     >
-      <span
-        className={cn(
-          "flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-card",
-          iconClassName
-        )}
-      >
-        <Image
-          src="/logo.jpg"
-          alt="FISH.AIR"
-          width={36}
-          height={36}
-          className="size-9 object-contain"
-          priority
-        />
-      </span>
+      <Image
+        src="/logo-mark.png"
+        alt="FISH.AIR"
+        width={36}
+        height={36}
+        className={cn("size-9 shrink-0 object-contain", iconClassName)}
+        priority
+      />
       <span
         className={cn(
           "text-lg font-semibold tracking-tight select-none",

@@ -116,7 +116,9 @@
       "poor": "Poor conditions",
       "lake": "Lake",
       "river": "River",
-      "reservoir": "Reservoir"
+      "reservoir": "Reservoir",
+      "water": "Water",
+      "selectedConditions": "Selected waterbody conditions"
     },
     "filters": {
       "title": "Filters",
@@ -160,7 +162,8 @@
       "retry": "Try again",
       "listTitle": "Waterbodies",
       "demoNotice": "Demo data: conditions and species are generated for this prototype.",
-      "closePanel": "Close panel"
+      "closePanel": "Close panel",
+      "clickForDetails": "Click for details"
     },
     "regions": {
       "warminskoMazurskie": "Warmian-Masurian",

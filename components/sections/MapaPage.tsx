@@ -23,8 +23,6 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Container } from "@/components/layout/Container"
-import { PageHeader } from "@/components/layout/PageHeader"
 import { EmptyState } from "@/components/shared/EmptyState"
 import { MapFilters } from "@/components/map/MapFilters"
 import { WaterbodyDetail } from "@/components/map/WaterbodyDetail"
@@ -33,6 +31,7 @@ import type { MapFocus } from "@/components/map/WaterbodyMap"
 import { cn } from "@/lib/utils"
 import {
   DEFAULT_MAP_FILTERS,
+  REGION_CENTERS,
   enrichWaterBody,
   getBiteBadgeVariant,
   getBiteTier,
@@ -135,6 +134,7 @@ export function MapaPage() {
   const [listOpen, setListOpen] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
+  const isSearching = query.trim().length > 0
 
   useEffect(() => {
     let cancelled = false
@@ -247,40 +247,57 @@ export function MapaPage() {
   const handleFilterChange = useCallback(
     (patch: Partial<MapFilterState>) => {
       setFilters((current) => ({ ...current, ...patch }))
+
+      if (patch.region === undefined) return
+
+      setSelected(null)
+
+      if (patch.region === "all") {
+        setFocus({
+          lat: 51.9194,
+          lon: 19.1451,
+          zoom: 6,
+          nonce: Date.now(),
+        })
+        return
+      }
+
+      const center = REGION_CENTERS.find(
+        (region) => region.key === patch.region
+      )
+
+      if (center) {
+        setFocus({
+          lat: center.lat,
+          lon: center.lon,
+          zoom: 7.5,
+          nonce: Date.now(),
+        })
+      }
     },
     []
   )
 
   const resetFilters = useCallback(() => {
     setFilters(DEFAULT_MAP_FILTERS)
-  }, [])
-
-  const flyTo = useCallback((waterbody: WaterBody) => {
+    setSelected(null)
     setFocus({
-      lat: waterbody.lat,
-      lon: waterbody.lon,
-      zoom: 11,
+      lat: 51.9194,
+      lon: 19.1451,
+      zoom: 6,
       nonce: Date.now(),
     })
   }, [])
 
-  const handleListSelect = useCallback(
-    (waterbody: WaterBody) => {
-      setSelected(waterbody)
-      flyTo(waterbody)
-      setListOpen(false)
-    },
-    [flyTo]
-  )
+  const handleListSelect = useCallback((waterbody: WaterBody) => {
+    setSelected(waterbody)
+    setListOpen(false)
+  }, [])
 
-  const handleSearchSelect = useCallback(
-    (waterbody: WaterBody) => {
-      setSelected(waterbody)
-      flyTo(waterbody)
-      setQuery("")
-    },
-    [flyTo]
-  )
+  const handleSearchSelect = useCallback((waterbody: WaterBody) => {
+    setSelected(waterbody)
+    setQuery("")
+  }, [])
 
   const emptyList = (
     <EmptyState
@@ -333,104 +350,121 @@ export function MapaPage() {
   )
 
   return (
-    <div className="grid h-[calc(100dvh-4rem)] grid-rows-[auto_1fr] overflow-hidden">
-      <div className="border-b border-border bg-background">
-        <Container size="wide" className="py-3 sm:py-4">
-          <PageHeader
-            compact
-            title={t("title")}
-            description={t("description")}
-            descriptionClassName="hidden sm:block"
-            breadcrumbs={[{ label: t("title") }]}
-          />
-        </Container>
+    <div className="fixed inset-x-0 top-[calc(4rem+1px)] bottom-0 z-40 overflow-hidden">
+      <h1 className="sr-only">{t("title")}</h1>
+
+      <div className="absolute inset-0">
+        <WaterbodyMap
+          waterbodies={waterbodies}
+          selectedId={selected?.id ?? null}
+          focus={focus}
+          onSelect={(waterbody) => setSelected(waterbody)}
+          onClearSelection={() => setSelected(null)}
+        />
       </div>
 
-      <div className="grid min-h-0 lg:grid-cols-[360px_minmax(0,1fr)]">
-        <aside className="hidden min-h-0 grid-rows-[auto_1fr] border-r border-border bg-background lg:grid">
-          <div className="max-h-[46dvh] overflow-y-auto border-b border-border p-4">
-            <MapFilters
-              filters={filters}
-              onChange={handleFilterChange}
-              onReset={resetFilters}
-            />
-          </div>
-          <div className="grid min-h-0 grid-rows-[auto_1fr]">
-            <div className="flex items-center justify-between gap-3 px-4 py-3">
-              <h2 className="text-sm font-semibold">{t("map.listTitle")}</h2>
-              <span className="text-xs text-muted-foreground">
-                {t("map.results", { count: uniqueCount })}
-              </span>
-            </div>
-            <ScrollArea className="min-h-0">
-              {listContent}
-            </ScrollArea>
-          </div>
-        </aside>
-
-        <div className="relative min-h-0">
-          <WaterbodyMap
-            waterbodies={filtered}
-            selectedId={selected?.id ?? null}
-            focus={focus}
-            onSelect={(waterbody) => setSelected(waterbody)}
-            onClearSelection={() => setSelected(null)}
-          />
-
-          <div className="absolute inset-x-3 top-3 z-30 grid gap-2 sm:inset-x-4 sm:top-4 lg:right-auto lg:w-[380px]">
+      <div className="pointer-events-none absolute inset-0 z-30 hidden lg:block">
+        <div className="pointer-events-auto absolute top-4 bottom-4 left-4 flex w-[350px] flex-col gap-2">
+          <div className="relative z-20 rounded-xl border border-border bg-background/95 p-3 shadow-lg backdrop-blur-md">
             <WaterbodySearch
               value={query}
               results={searchResults}
               onChange={setQuery}
               onSelect={handleSearchSelect}
             />
-            <div className="flex gap-2 lg:hidden">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="bg-background/95 backdrop-blur"
-                onClick={() => setListOpen(true)}
-              >
-                <List data-icon="inline-start" />
-                {t("map.listTitle")} ({numberFormatter.format(uniqueCount)})
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="bg-background/95 backdrop-blur"
-                onClick={() => setFiltersOpen(true)}
-              >
-                <SlidersHorizontal data-icon="inline-start" />
-                {t("filters.title")}
-              </Button>
-            </div>
           </div>
 
-          <div className="pointer-events-none absolute bottom-4 left-4 z-20 hidden rounded-lg border border-border bg-background/95 p-3 shadow-sm backdrop-blur sm:block">
-            <p className="text-xs font-semibold">{t("legend.title")}</p>
-            <div className="grid gap-1.5 pt-2">
-              {(
-                [
-                  ["excellent", "#059669"],
-                  ["good", "#65a30d"],
-                  ["moderate", "#d97706"],
-                  ["poor", "#dc2626"],
-                ] as const
-              ).map(([tier, color]) => (
-                <div key={tier} className="flex items-center gap-2">
-                  <span
-                    className="size-2.5 rounded-full"
-                    style={{ backgroundColor: color }}
-                  />
-                  <span className="text-xs text-muted-foreground">
-                    {t(`legend.${tier}`)}
-                  </span>
-                </div>
-              ))}
+          {!isSearching ? (
+            <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background/95 shadow-lg backdrop-blur-md">
+              <div className="max-h-[42dvh] shrink-0 overflow-y-auto border-b border-border p-4">
+                <MapFilters
+                  filters={filters}
+                  onChange={handleFilterChange}
+                  onReset={resetFilters}
+                />
+              </div>
+              <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3">
+                <h2 className="text-sm font-semibold">
+                  {t("map.listTitle")}
+                </h2>
+                <span className="text-xs text-muted-foreground">
+                  {t("map.results", { count: uniqueCount })}
+                </span>
+              </div>
+              <ScrollArea className="min-h-0 flex-1">
+                {listContent}
+              </ScrollArea>
             </div>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="absolute inset-x-3 top-3 z-30 grid gap-2 lg:hidden">
+        <WaterbodySearch
+          value={query}
+          results={searchResults}
+          onChange={setQuery}
+          onSelect={handleSearchSelect}
+        />
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="w-full bg-background/95 backdrop-blur"
+            onClick={() => setListOpen(true)}
+          >
+            <List data-icon="inline-start" />
+            <span className="truncate">{t("map.listTitle")}</span>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="w-full bg-background/95 backdrop-blur"
+            onClick={() => setFiltersOpen(true)}
+          >
+            <SlidersHorizontal data-icon="inline-start" />
+            <span className="truncate">{t("filters.title")}</span>
+          </Button>
+        </div>
+      </div>
+
+      <div className="pointer-events-none absolute bottom-4 left-4 z-20 hidden rounded-lg border border-border bg-background/95 p-3 shadow-sm backdrop-blur sm:block lg:left-[382px]">
+        <p className="text-xs font-semibold">{t("legend.title")}</p>
+        <div className="grid gap-1.5 pt-2">
+          <div className="flex items-center gap-2">
+            <span
+              className="size-2.5 rounded-full"
+              style={{ backgroundColor: "#0077FF" }}
+            />
+            <span className="text-xs text-muted-foreground">
+              {t("legend.water")}
+            </span>
           </div>
+          <p className="pt-1 text-[10px] font-medium text-muted-foreground/80">
+            {t("legend.selectedConditions")}
+          </p>
+          {(
+            [
+              ["excellent", "#059669"],
+              ["good", "#65a30d"],
+              ["moderate", "#d97706"],
+              ["poor", "#dc2626"],
+            ] as const
+          ).map(([tier, color]) => (
+            <div key={tier} className="flex items-center gap-2">
+              <span
+                className="size-2.5 rounded-full"
+                style={{ backgroundColor: color }}
+              />
+              <span className="text-xs text-muted-foreground">
+                {t(`legend.${tier}`)}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
 
           {loading ? (
             <div className="absolute inset-0 z-20 grid place-items-center bg-background/40 backdrop-blur-[2px]">
@@ -455,29 +489,42 @@ export function MapaPage() {
             </div>
           ) : null}
 
-          {selected ? (
-            <WaterbodyDetail
-              key={selected.id}
-              waterbody={selected}
-              onClose={() => setSelected(null)}
-            />
-          ) : null}
-        </div>
-      </div>
+      {selected ? (
+        <WaterbodyDetail
+          key={selected.id}
+          waterbody={selected}
+          onClose={() => setSelected(null)}
+        />
+      ) : null}
 
       <Sheet open={listOpen} onOpenChange={setListOpen}>
         <SheetContent
           side="bottom"
           closeLabel={tCommon("close")}
-          className="h-[78dvh] gap-0 p-0"
+          className="flex flex-col gap-0 overflow-hidden p-0"
+          style={{ height: "82dvh" }}
         >
-          <SheetHeader className="border-b border-border px-4 py-3 pr-12">
+          <SheetHeader className="shrink-0 border-b border-border px-4 py-3 pr-12">
             <SheetTitle>{t("map.listTitle")}</SheetTitle>
             <SheetDescription>
               {t("map.results", { count: uniqueCount })}
             </SheetDescription>
           </SheetHeader>
-          <ScrollArea className="min-h-0 flex-1">{listContent}</ScrollArea>
+          <ScrollArea className="min-h-0 flex-1 overflow-hidden overscroll-contain">
+            {listContent}
+          </ScrollArea>
+          <div
+            className="shrink-0 border-t border-border p-4"
+            style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}
+          >
+            <Button
+              type="button"
+              className="w-full"
+              onClick={() => setListOpen(false)}
+            >
+              {tCommon("close")}
+            </Button>
+          </div>
         </SheetContent>
       </Sheet>
 
@@ -485,23 +532,28 @@ export function MapaPage() {
         <SheetContent
           side="bottom"
           closeLabel={tCommon("close")}
-          className="max-h-[88dvh] gap-0 p-0"
+          className="flex flex-col gap-0 overflow-hidden p-0"
+          style={{ maxHeight: "88dvh" }}
         >
-          <SheetHeader className="border-b border-border px-4 py-3 pr-12">
+          <SheetHeader className="shrink-0 border-b border-border px-4 py-3 pr-12">
             <SheetTitle>{t("filters.title")}</SheetTitle>
             <SheetDescription>
               {t("map.results", { count: uniqueCount })}
             </SheetDescription>
           </SheetHeader>
-          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
             <MapFilters
               filters={filters}
               onChange={handleFilterChange}
               onReset={resetFilters}
             />
           </div>
-          <div className="border-t border-border p-4">
+          <div
+            className="shrink-0 border-t border-border p-4"
+            style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}
+          >
             <Button
+              type="button"
               className="w-full"
               onClick={() => setFiltersOpen(false)}
             >

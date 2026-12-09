@@ -116,7 +116,9 @@
       "poor": "Słabe warunki",
       "lake": "Jezioro",
       "river": "Rzeka",
-      "reservoir": "Zalew"
+      "reservoir": "Zalew",
+      "water": "Wody",
+      "selectedConditions": "Warunki zaznaczonego łowiska"
     },
     "filters": {
       "title": "Filtry",
@@ -160,7 +162,8 @@
       "retry": "Spróbuj ponownie",
       "listTitle": "Lista łowisk",
       "demoNotice": "Dane demonstracyjne: warunki i gatunki są generowane na potrzeby prototypu.",
-      "closePanel": "Zamknij panel"
+      "closePanel": "Zamknij panel",
+      "clickForDetails": "Kliknij, aby zobaczyć szczegóły"
     },
     "regions": {
       "warminskoMazurskie": "Warmińsko-Mazurskie",

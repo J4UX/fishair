@@ -15,6 +15,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://fishair.pl"
+  ),
   title: {
     default: "FISH.AIR - Znajdź najlepsze miejsca do wędkowania w Polsce",
     template: "%s | FISH.AIR",
@@ -23,8 +26,36 @@ export const metadata: Metadata = {
     "FISH.AIR wykorzystuje zaawansowaną analizę danych pogodowych i środowiskowych, aby pomóc wędkarzom w Polsce znaleźć najlepsze miejsca do połowu.",
   applicationName: "FISH.AIR",
   icons: {
-    icon: "/logo.jpg",
-    apple: "/logo.jpg",
+    icon: [
+      { url: "/icon.png", type: "image/png", sizes: "192x192" },
+      { url: "/favicon.ico", sizes: "any" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: "/apple-icon.png",
+  },
+  openGraph: {
+    type: "website",
+    locale: "pl_PL",
+    alternateLocale: ["en_US"],
+    siteName: "FISH.AIR",
+    title: "FISH.AIR - Mapa łowisk w Polsce",
+    description:
+      "Interaktywna mapa jezior, rzek i zalewów w Polsce z prognozami brań i warunkami wędkarskimi.",
+    images: [
+      {
+        url: "/og-image.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Mapa łowisk FISH.AIR z polskimi jeziorami i rzekami",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "FISH.AIR - Mapa łowisk w Polsce",
+    description:
+      "Interaktywna mapa jezior, rzek i zalewów w Polsce z prognozami brań i warunkami wędkarskimi.",
+    images: ["/og-image.jpg"],
   },
 };
 

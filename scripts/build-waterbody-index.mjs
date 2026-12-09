@@ -56,6 +56,7 @@ for (const element of raw.elements) {
     resolveType(element.tags),
     Math.round(lat * 1e5) / 1e5,
     Math.round(lon * 1e5) / 1e5,
+    `${element.type}/${element.id}`,
   ])
 }
 
