@@ -9,7 +9,11 @@ export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (pathname === "/") {
-    return NextResponse.redirect(new URL("/pl", request.url));
+    // Serve the Polish page at the root URL instead of redirecting to /pl.
+    // This keeps Open Graph tags on the bare domain for WhatsApp etc.
+    const url = request.nextUrl.clone();
+    url.pathname = "/pl";
+    return NextResponse.rewrite(url);
   }
 
   return intlMiddleware(request);
