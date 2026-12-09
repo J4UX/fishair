@@ -163,7 +163,8 @@
       "listTitle": "Waterbodies",
       "demoNotice": "Demo data: conditions and species are generated for this prototype.",
       "closePanel": "Close panel",
-      "clickForDetails": "Click for details"
+      "clickForDetails": "Click for details",
+      "showResults": "Show results ({count, number})"
     },
     "regions": {
       "warminskoMazurskie": "Warmian-Masurian",
