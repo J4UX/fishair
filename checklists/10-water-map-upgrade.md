@@ -24,9 +24,10 @@
 - [x] Add a visible outline around every water polygon
 - [x] Style rivers and waterways as lines
 - [x] Remove marker clusters and the old dot layer
-- [x] Highlight lakes and reservoirs with a filtered duplicate water layer so the outline stays exact across tile boundaries
-- [x] Do not apply the lake polygon fill to rivers, which painted oversized corridors
-- [x] Keep the river detail panel accessible without the incorrect polygon highlight
+- [x] Highlight the selected waterbody with its own OSM geometry, fetched on demand for that waterbody
+- [x] Give lakes and reservoirs an exact fill and outline from their OSM polygon
+- [x] Give rivers a line highlight from their OSM waterway and never the broad river polygon fill
+- [x] Fit the selected shape into the map area left free by the detail panel
 - [x] Dim everything outside Poland with a mask
 - [x] Keep the Poland border visible above the mask
 
@@ -48,7 +49,6 @@
 - [x] Fall back to a grid-based nearest waterbody lookup at overview zooms
 - [x] Remove the full 28,778 item scan from hover and click handlers
 - [x] Keep hover resolution name-only so pointer movement stays cheap
-- [x] Update selection with `setFilter` and `setPaintProperty` only
 - [x] Show the detail panel with live demo conditions and species chances
 
 ## Responsive verification
