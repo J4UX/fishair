@@ -23,7 +23,7 @@ import "maplibre-gl/dist/maplibre-gl.css"
 
 import { Button } from "@/components/ui/button"
 import type { WaterBody } from "@/lib/map-data"
-import { getBiteColorHex, getBiteTier } from "@/lib/map-data"
+import { getBiteColorHex, getBiteTier, getWaterbodyFocusZoom } from "@/lib/map-data"
 
 const MAP_STYLE =
   "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json"
@@ -328,18 +328,36 @@ export function WaterbodyMap({
     const map = mapRef.current?.getMap()
     if (!map) return
 
+    const hideSelectedLayers = () => {
+      if (map.getLayer("selected-water-fill")) {
+        map.setLayoutProperty("selected-water-fill", "visibility", "none")
+      }
+      if (map.getLayer("selected-water-outline")) {
+        map.setLayoutProperty("selected-water-outline", "visibility", "none")
+      }
+    }
+
     const selected = waterbodies.find((item) => item.id === selectedId)
-    const filter = selected ? buildNameFilter(selected) : NO_MATCH_FILTER
-    const color = selected
-      ? getBiteColorHex(getBiteTier(selected.biteChance))
-      : WATER_OUTLINE
+
+    // Rivers use the waterway line layer in CARTO. Applying the lake fill
+    // filter to them paints an oversized corridor, so only lakes and
+    // reservoirs get the polygon highlight.
+    if (!selected || selected.type === "river") {
+      hideSelectedLayers()
+      return
+    }
+
+    const filter = buildNameFilter(selected)
+    const color = getBiteColorHex(getBiteTier(selected.biteChance))
 
     if (map.getLayer("selected-water-fill")) {
+      map.setLayoutProperty("selected-water-fill", "visibility", "visible")
       map.setFilter("selected-water-fill", filter)
       map.setPaintProperty("selected-water-fill", "fill-color", color)
     }
 
     if (map.getLayer("selected-water-outline")) {
+      map.setLayoutProperty("selected-water-outline", "visibility", "visible")
       map.setFilter("selected-water-outline", filter)
       map.setPaintProperty("selected-water-outline", "line-color", color)
     }
@@ -353,8 +371,9 @@ export function WaterbodyMap({
     ): WaterBody | null => {
       if (!map.getLayer("water")) return null
 
-      const features = map.queryRenderedFeatures(point, { layers: ["water"] })
-      if (features.length === 0) return null
+      const features = map.queryRenderedFeatures(point, {
+        layers: ["water", "waterway"],
+      })
 
       const cursor = map.unproject(point)
       let best: { waterbody: WaterBody; score: number } | null = null
@@ -399,22 +418,35 @@ export function WaterbodyMap({
 
         if (inPoland) {
           const zoom = map.getZoom()
-          const radius = zoom < 8 ? 1.2 : zoom < 11 ? 0.25 : 0.08
+          const hasWater = features.length > 0
+          const radius = hasWater
+            ? zoom < 8
+              ? 1.2
+              : zoom < 11
+                ? 0.25
+                : 0.08
+            : zoom < 8
+              ? 0.1
+              : zoom < 11
+                ? 0.04
+                : 0.02
           const candidates = getNearbyWaterbodies(
             cursor.lat,
             cursor.lng,
             radius
           )
+          const maxDistance = radius * radius
 
           for (const waterbody of candidates) {
             const dx =
               (waterbody.lon - cursor.lng) *
               Math.cos((cursor.lat * Math.PI) / 180)
             const dy = waterbody.lat - cursor.lat
-            const score = dx * dx + dy * dy
+            const distance = dx * dx + dy * dy
 
-            if (!best || score < best.score) {
-              best = { waterbody, score }
+            if (distance > maxDistance) continue
+            if (!best || distance < best.score) {
+              best = { waterbody, score: distance }
             }
           }
         }
@@ -440,6 +472,14 @@ export function WaterbodyMap({
 
       setHovered(null)
       onSelect(hit)
+
+      if (map.getZoom() < 13) {
+        map.flyTo({
+          center: [hit.lon, hit.lat],
+          zoom: getWaterbodyFocusZoom(hit),
+          duration: 900,
+        })
+      }
     },
     [onClearSelection, onSelect, resolveWaterbody]
   )

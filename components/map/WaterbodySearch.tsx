@@ -83,7 +83,7 @@ export function WaterbodySearch({
 
   return (
     <div ref={containerRef} className="relative w-full">
-      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+      <Search className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input
         ref={inputRef}
         value={value}
@@ -107,7 +107,7 @@ export function WaterbodySearch({
         }
         autoComplete="off"
         spellCheck={false}
-        className="h-11 bg-background pr-9 pl-9 shadow-sm"
+        className="h-11 bg-background/95 pr-9 pl-9 shadow-lg backdrop-blur-md"
       />
       {value ? (
         <button
@@ -118,7 +118,7 @@ export function WaterbodySearch({
             setOpen(false)
             inputRef.current?.focus()
           }}
-          className="absolute top-1/2 right-2 grid size-7 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
+          className="absolute top-1/2 right-2 z-10 grid size-7 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
         >
           <X className="size-4" />
         </button>

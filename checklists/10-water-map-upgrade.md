@@ -12,9 +12,10 @@
 
 - [x] Keep the map fullscreen below the global header
 - [x] Overlay the search card on the map
+- [x] Keep the search bar standalone with the list and filter buttons directly below
 - [x] Overlay the filter and list panel on desktop
 - [x] Use mobile sheets for the list and filters
-- [x] Keep breadcrumbs visible inside the overlay
+- [x] Add an iOS-style grabber and swipe-down close to the detail panel
 - [x] Keep the header navigation unchanged
 
 ## Water rendering
@@ -23,10 +24,9 @@
 - [x] Add a visible outline around every water polygon
 - [x] Style rivers and waterways as lines
 - [x] Remove marker clusters and the old dot layer
-- [x] Highlight the selected waterbody with a filtered duplicate water layer so the outline stays exact across tile boundaries
-- [x] Use a light fill and colored outline for selected water
-- [x] Remove the full OSM geometry fetch from the click path
-- [x] Remove per-selection auto-fit and dynamic geometry sources
+- [x] Highlight lakes and reservoirs with a filtered duplicate water layer so the outline stays exact across tile boundaries
+- [x] Do not apply the lake polygon fill to rivers, which painted oversized corridors
+- [x] Keep the river detail panel accessible without the incorrect polygon highlight
 - [x] Dim everything outside Poland with a mask
 - [x] Keep the Poland border visible above the mask
 

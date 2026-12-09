@@ -24,7 +24,6 @@ import {
 } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import { EmptyState } from "@/components/shared/EmptyState"
-import { PageBreadcrumbs } from "@/components/layout/PageBreadcrumbs"
 import { MapFilters } from "@/components/map/MapFilters"
 import { WaterbodyDetail } from "@/components/map/WaterbodyDetail"
 import { WaterbodySearch } from "@/components/map/WaterbodySearch"
@@ -36,6 +35,7 @@ import {
   enrichWaterBody,
   getBiteBadgeVariant,
   getBiteTier,
+  getWaterbodyFocusZoom,
   type MapFilterState,
   type RawWaterBody,
   type WaterBody,
@@ -300,7 +300,7 @@ export function MapaPage() {
     setFocus({
       lat: waterbody.lat,
       lon: waterbody.lon,
-      zoom: waterbody.type === "river" ? 12 : 10.8,
+      zoom: getWaterbodyFocusZoom(waterbody),
       nonce: Date.now(),
     })
   }, [])
@@ -389,15 +389,12 @@ export function MapaPage() {
 
       <div className="pointer-events-none absolute inset-0 z-30 hidden lg:block">
         <div className="pointer-events-auto absolute top-4 bottom-4 left-4 flex w-[350px] flex-col gap-2">
-          <div className="relative z-20 grid gap-2 rounded-xl border border-border bg-background/95 p-3 shadow-lg backdrop-blur-md">
-            <PageBreadcrumbs items={[{ label: t("title") }]} />
-            <WaterbodySearch
-              value={query}
-              results={searchResults}
-              onChange={setQuery}
-              onSelect={handleSearchSelect}
-            />
-          </div>
+          <WaterbodySearch
+            value={query}
+            results={searchResults}
+            onChange={setQuery}
+            onSelect={handleSearchSelect}
+          />
 
           {!isSearching ? (
             <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background/95 shadow-lg backdrop-blur-md">
@@ -472,15 +469,12 @@ export function MapaPage() {
       </div>
 
       <div className="absolute inset-x-3 top-3 z-30 grid gap-2 lg:hidden">
-        <div className="grid gap-2 rounded-xl border border-border bg-background/95 p-3 shadow-lg backdrop-blur-md">
-          <PageBreadcrumbs items={[{ label: t("title") }]} />
-          <WaterbodySearch
-            value={query}
-            results={searchResults}
-            onChange={setQuery}
-            onSelect={handleSearchSelect}
-          />
-        </div>
+        <WaterbodySearch
+          value={query}
+          results={searchResults}
+          onChange={setQuery}
+          onSelect={handleSearchSelect}
+        />
         <div className="grid grid-cols-2 gap-2">
           <Button
             type="button"

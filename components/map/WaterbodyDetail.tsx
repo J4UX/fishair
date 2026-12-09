@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 import {
   Cloud,
@@ -83,6 +83,39 @@ export function WaterbodyDetail({
   const t = useTranslations("mapa")
   const [live, setLive] = useState<LiveConditions | null>(null)
   const [loading, setLoading] = useState(true)
+  const [dragY, setDragY] = useState(0)
+  const dragStartRef = useRef<number | null>(null)
+  const dragYRef = useRef(0)
+
+  const handleTouchStart = (event: React.TouchEvent) => {
+    dragStartRef.current = event.touches[0]?.clientY ?? null
+    dragYRef.current = 0
+    setDragY(0)
+  }
+
+  const handleTouchMove = (event: React.TouchEvent) => {
+    if (dragStartRef.current == null) return
+
+    const delta = Math.max(
+      0,
+      (event.touches[0]?.clientY ?? 0) - dragStartRef.current
+    )
+    dragYRef.current = delta
+    setDragY(delta)
+  }
+
+  const handleTouchEnd = () => {
+    const shouldClose = dragYRef.current > 72
+    dragStartRef.current = null
+    dragYRef.current = 0
+
+    if (shouldClose) {
+      onClose()
+      return
+    }
+
+    setDragY(0)
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -131,33 +164,55 @@ export function WaterbodyDetail({
     <aside
       className={cn(
         "absolute inset-x-0 bottom-0 z-30 flex max-h-[58dvh] flex-col rounded-t-2xl border-t border-border bg-background shadow-xl lg:inset-x-auto lg:top-4 lg:right-4 lg:bottom-auto lg:max-h-[calc(100%-2rem)] lg:w-[360px] lg:rounded-xl lg:border",
+        dragY > 0
+          ? "transition-none"
+          : "transition-transform duration-200 ease-out",
         className
       )}
+      style={
+        dragY > 0
+          ? { transform: `translateY(${dragY}px)` }
+          : undefined
+      }
       aria-label={waterbody.name}
     >
-      <div className="flex items-start justify-between gap-3 border-b border-border p-4">
-        <div className="grid min-w-0 gap-1.5">
-          <h2 className="truncate text-lg font-semibold tracking-tight">
-            {waterbody.name}
-          </h2>
-          <div className="flex flex-wrap gap-1.5">
-            <Badge variant="secondary">
-              {t(`legend.${waterbody.type}`)}
-            </Badge>
-            <Badge variant="outline">
-              {t(`regions.${waterbody.region}`)}
-            </Badge>
-          </div>
+      <div
+        className="shrink-0 touch-none select-none"
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+      >
+        <div className="flex justify-center pt-2 pb-1 lg:hidden">
+          <span
+            aria-hidden="true"
+            className="h-1.5 w-12 rounded-full bg-muted-foreground/30"
+          />
         </div>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={onClose}
-          aria-label={t("map.closePanel")}
-          className="shrink-0"
-        >
-          <X className="size-4" />
-        </Button>
+
+        <div className="flex items-start justify-between gap-3 border-b border-border p-4">
+          <div className="grid min-w-0 gap-1.5">
+            <h2 className="truncate text-lg font-semibold tracking-tight">
+              {waterbody.name}
+            </h2>
+            <div className="flex flex-wrap gap-1.5">
+              <Badge variant="secondary">
+                {t(`legend.${waterbody.type}`)}
+              </Badge>
+              <Badge variant="outline">
+                {t(`regions.${waterbody.region}`)}
+              </Badge>
+            </div>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={onClose}
+            aria-label={t("map.closePanel")}
+            className="shrink-0"
+          >
+            <X className="size-4" />
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-5 overflow-y-auto p-4">

@@ -153,6 +153,12 @@ export function getBiteBadgeVariant(
   }
 }
 
+export function getWaterbodyFocusZoom(waterbody: WaterBody): number {
+  if (waterbody.type === "river") return 13.5
+  if (waterbody.osmId.startsWith("relation/")) return 10.8
+  return 13
+}
+
 export function enrichWaterBody(
   row: RawWaterBody,
   index: number
