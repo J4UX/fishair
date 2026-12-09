@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import { EmptyState } from "@/components/shared/EmptyState"
+import { PageBreadcrumbs } from "@/components/layout/PageBreadcrumbs"
 import { MapFilters } from "@/components/map/MapFilters"
 import { WaterbodyDetail } from "@/components/map/WaterbodyDetail"
 import { WaterbodySearch } from "@/components/map/WaterbodySearch"
@@ -371,7 +372,8 @@ export function MapaPage() {
 
       <div className="pointer-events-none absolute inset-0 z-30 hidden lg:block">
         <div className="pointer-events-auto absolute top-4 bottom-4 left-4 flex w-[350px] flex-col gap-2">
-          <div className="relative z-20 rounded-xl border border-border bg-background/95 p-3 shadow-lg backdrop-blur-md">
+          <div className="relative z-20 grid gap-2 rounded-xl border border-border bg-background/95 p-3 shadow-lg backdrop-blur-md">
+            <PageBreadcrumbs items={[{ label: t("title") }]} />
             <WaterbodySearch
               value={query}
               results={searchResults}
@@ -453,12 +455,15 @@ export function MapaPage() {
       </div>
 
       <div className="absolute inset-x-3 top-3 z-30 grid gap-2 lg:hidden">
-        <WaterbodySearch
-          value={query}
-          results={searchResults}
-          onChange={setQuery}
-          onSelect={handleSearchSelect}
-        />
+        <div className="grid gap-2 rounded-xl border border-border bg-background/95 p-3 shadow-lg backdrop-blur-md">
+          <PageBreadcrumbs items={[{ label: t("title") }]} />
+          <WaterbodySearch
+            value={query}
+            results={searchResults}
+            onChange={setQuery}
+            onSelect={handleSearchSelect}
+          />
+        </div>
         <div className="grid grid-cols-2 gap-2">
           <Button
             type="button"
@@ -489,7 +494,7 @@ export function MapaPage() {
           <div className="flex items-center gap-2">
             <span
               className="size-2.5 rounded-full"
-              style={{ backgroundColor: "#0077FF" }}
+              style={{ backgroundColor: "#0b6fa4" }}
             />
             <span className="text-xs text-muted-foreground">
               {t("legend.water")}

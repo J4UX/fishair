@@ -1,9 +1,10 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Map, {
   AttributionControl,
   Layer,
+  Marker,
   NavigationControl,
   Source,
   type MapLayerMouseEvent,
@@ -15,6 +16,7 @@ import type {
   Point as MaplibrePoint,
 } from "maplibre-gl"
 import type {
+  Feature,
   FeatureCollection,
   Geometry,
   LineString,
@@ -24,8 +26,10 @@ import type {
   Position,
 } from "geojson"
 import { useTranslations } from "next-intl"
+import { LocateFixed, Loader2 } from "lucide-react"
 import "maplibre-gl/dist/maplibre-gl.css"
 
+import { Button } from "@/components/ui/button"
 import type { WaterBody } from "@/lib/map-data"
 import { getBiteColorHex, getBiteTier } from "@/lib/map-data"
 
@@ -38,7 +42,9 @@ const INITIAL_VIEW_STATE = {
   zoom: 6,
 }
 
-const WATER_COLOR = "#0077FF"
+const WATER_FILL = "#8ed0ee"
+const WATER_OUTLINE = "#0b6fa4"
+const WATERBODY_CELL_SIZE = 0.05
 
 export interface MapFocus {
   lat: number
@@ -57,7 +63,13 @@ interface WaterbodyMapProps {
 
 interface WaterbodyHit {
   waterbody: WaterBody
-  geometry: Polygon
+  geometry: Geometry
+}
+
+interface UserLocation {
+  lat: number
+  lon: number
+  accuracy: number
 }
 
 interface HoveredWaterbody {
@@ -67,66 +79,6 @@ interface HoveredWaterbody {
 }
 
 type Ring = Position[]
-
-function pointInRing(point: [number, number], ring: Ring): boolean {
-  const [x, y] = point
-  let inside = false
-
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i]
-    const [xj, yj] = ring[j]
-
-    if (
-      yi > y !== yj > y &&
-      x < ((xj - xi) * (y - yi)) / (yj - yi) + xi
-    ) {
-      inside = !inside
-    }
-  }
-
-  return inside
-}
-
-function polygonContains(point: [number, number], polygon: Ring[]): boolean {
-  const [outer, ...holes] = polygon
-  if (!outer || !pointInRing(point, outer)) return false
-  return !holes.some((hole) => pointInRing(point, hole))
-}
-
-function getContainingPolygon(
-  geometry: Geometry,
-  point: [number, number]
-): Ring[] | null {
-  if (geometry.type === "Polygon") {
-    return polygonContains(point, geometry.coordinates)
-      ? geometry.coordinates
-      : null
-  }
-
-  if (geometry.type === "MultiPolygon") {
-    for (const polygon of geometry.coordinates) {
-      if (polygonContains(point, polygon)) return polygon
-    }
-  }
-
-  return null
-}
-
-function ringBounds(ring: Ring) {
-  let minLon = Number.POSITIVE_INFINITY
-  let minLat = Number.POSITIVE_INFINITY
-  let maxLon = Number.NEGATIVE_INFINITY
-  let maxLat = Number.NEGATIVE_INFINITY
-
-  for (const [lon, lat] of ring) {
-    if (lon < minLon) minLon = lon
-    if (lon > maxLon) maxLon = lon
-    if (lat < minLat) minLat = lat
-    if (lat > maxLat) maxLat = lat
-  }
-
-  return { minLon, minLat, maxLon, maxLat }
-}
 
 function walkCoordinates(
   coordinates: unknown,
@@ -241,6 +193,50 @@ function geometryLength(geometry: LineString | MultiLineString): number {
   )
 }
 
+function normalizeName(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/^jezioro\s+/, "")
+    .replace(/\s+/g, " ")
+    .trim()
+}
+
+function createAccuracyPolygon(
+  lon: number,
+  lat: number,
+  accuracyMeters: number
+): Feature<Polygon> {
+  const radius = Math.min(Math.max(accuracyMeters, 25), 5000)
+  const earthRadius = 6378137
+  const distance = radius / earthRadius
+  const latRad = (lat * Math.PI) / 180
+  const lonRad = (lon * Math.PI) / 180
+  const steps = 64
+  const coordinates: Position[] = []
+
+  for (let index = 0; index <= steps; index += 1) {
+    const bearing = (index / steps) * Math.PI * 2
+    const lat2 = Math.asin(
+      Math.sin(latRad) * Math.cos(distance) +
+        Math.cos(latRad) * Math.sin(distance) * Math.cos(bearing)
+    )
+    const lon2 =
+      lonRad +
+      Math.atan2(
+        Math.sin(bearing) * Math.sin(distance) * Math.cos(latRad),
+        Math.cos(distance) - Math.sin(latRad) * Math.sin(lat2)
+      )
+
+    coordinates.push([(lon2 * 180) / Math.PI, (lat2 * 180) / Math.PI])
+  }
+
+  return {
+    type: "Feature",
+    properties: {},
+    geometry: { type: "Polygon", coordinates: [coordinates] },
+  }
+}
+
 async function fetchFullGeometry(osmId: string): Promise<Geometry | null> {
   try {
     const response = await fetch(
@@ -295,7 +291,7 @@ export function WaterbodyMap({
   const activeSelectionRef = useRef<string | null>(null)
   const pendingSelectionRef = useRef<{
     id: string
-    geometry: Polygon
+    geometry: Geometry
   } | null>(null)
   const [mapLoaded, setMapLoaded] = useState(false)
   const [hovered, setHovered] = useState<HoveredWaterbody | null>(null)
@@ -304,17 +300,85 @@ export function WaterbodyMap({
     geometry: Geometry
     color: string
   } | null>(null)
+  const [userLocation, setUserLocation] = useState<UserLocation | null>(null)
+  const [locating, setLocating] = useState(false)
+  const [locationError, setLocationError] = useState<
+    "denied" | "unavailable" | null
+  >(null)
+  const errorTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const nameLookup = useMemo(() => {
+    const lookup = new globalThis.Map<string, WaterBody[]>()
+    const add = (key: string, waterbody: WaterBody) => {
+      if (!key) return
+      const existing = lookup.get(key)
+      if (existing) {
+        existing.push(waterbody)
+      } else {
+        lookup.set(key, [waterbody])
+      }
+    }
+
+    for (const waterbody of waterbodies) {
+      add(waterbody.name.toLowerCase(), waterbody)
+      add(normalizeName(waterbody.name), waterbody)
+    }
+
+    return lookup
+  }, [waterbodies])
+
+  const waterbodyGrid = useMemo(() => {
+    const grid = new globalThis.Map<string, WaterBody[]>()
+
+    for (const waterbody of waterbodies) {
+      const key = `${Math.floor(
+        waterbody.lat / WATERBODY_CELL_SIZE
+      )}:${Math.floor(waterbody.lon / WATERBODY_CELL_SIZE)}`
+      const bucket = grid.get(key)
+      if (bucket) {
+        bucket.push(waterbody)
+      } else {
+        grid.set(key, [waterbody])
+      }
+    }
+
+    return grid
+  }, [waterbodies])
+
+  const getNearbyWaterbodies = useCallback(
+    (lat: number, lon: number, radius: number) => {
+      const cellRadius = Math.ceil(radius / WATERBODY_CELL_SIZE)
+      const centerLat = Math.floor(lat / WATERBODY_CELL_SIZE)
+      const centerLon = Math.floor(lon / WATERBODY_CELL_SIZE)
+      const candidates: WaterBody[] = []
+
+      for (let dy = -cellRadius; dy <= cellRadius; dy += 1) {
+        for (let dx = -cellRadius; dx <= cellRadius; dx += 1) {
+          const bucket = waterbodyGrid.get(
+            `${centerLat + dy}:${centerLon + dx}`
+          )
+          if (bucket) candidates.push(...bucket)
+        }
+      }
+
+      return candidates
+    },
+    [waterbodyGrid]
+  )
+
+  useEffect(
+    () => () => {
+      if (errorTimer.current) clearTimeout(errorTimer.current)
+    },
+    []
+  )
 
   const handleLoad = useCallback((event: { target: MaplibreMap }) => {
     const map = event.target
 
-    // Match the polandmaptest water styling: vivid blue polygons and
-    // rivers painted directly onto CARTO's own layers. Targeting the
-    // basemap's layer ids (not its source id) keeps this working when
-    // CARTO renames its underlying vector source.
     if (map.getLayer("water")) {
-      map.setPaintProperty("water", "fill-color", WATER_COLOR)
-      map.setPaintProperty("water", "fill-opacity", 0.8)
+      map.setPaintProperty("water", "fill-color", WATER_FILL)
+      map.setPaintProperty("water", "fill-opacity", 0.62)
     }
 
     if (map.getLayer("water_shadow")) {
@@ -322,9 +386,53 @@ export function WaterbodyMap({
     }
 
     if (map.getLayer("waterway")) {
-      map.setPaintProperty("waterway", "line-color", WATER_COLOR)
-      map.setPaintProperty("waterway", "line-opacity", 0.8)
-      map.setPaintProperty("waterway", "line-width", 1.5)
+      map.setPaintProperty("waterway", "line-color", WATER_OUTLINE)
+      map.setPaintProperty("waterway", "line-opacity", 0.9)
+      map.setPaintProperty("waterway", "line-width", 1.4)
+    }
+
+    const styleWater = map
+      .getStyle()
+      .layers?.find((layer) => layer.id === "water") as
+      | { source?: string; "source-layer"?: string }
+      | undefined
+
+    if (
+      styleWater?.source &&
+      styleWater["source-layer"] &&
+      !map.getLayer("water-outline")
+    ) {
+      const firstSymbol = map
+        .getStyle()
+        .layers?.find((layer) => layer.type === "symbol")?.id
+
+      map.addLayer(
+        {
+          id: "water-outline",
+          type: "line",
+          source: styleWater.source,
+          "source-layer": styleWater["source-layer"],
+          filter: ["==", ["geometry-type"], "Polygon"],
+          paint: {
+            "line-color": WATER_OUTLINE,
+            "line-width": [
+              "interpolate",
+              ["linear"],
+              ["zoom"],
+              5,
+              0.4,
+              9,
+              0.9,
+              13,
+              1.5,
+              16,
+              2.2,
+            ],
+            "line-opacity": 0.9,
+          },
+        },
+        firstSymbol
+      )
     }
 
     setMapLoaded(true)
@@ -370,118 +478,179 @@ export function WaterbodyMap({
 
   useEffect(() => {
     activeSelectionRef.current = selectedId
+    let cancelled = false
 
-    if (!selectedId) {
-      setSelectedPolygon(null)
-      return
-    }
+    const applySelection = () => {
+      if (cancelled) return
 
-    if (!mapLoaded) return
+      if (!selectedId) {
+        setSelectedPolygon(null)
+        return
+      }
 
-    const map = mapRef.current?.getMap()
-    if (!map) return
+      if (!mapLoaded) return
 
-    const waterbody = waterbodies.find((item) => item.id === selectedId)
-    if (!waterbody) {
-      setSelectedPolygon(null)
-      return
-    }
+      const map = mapRef.current?.getMap()
+      if (!map) return
 
-    const color = getBiteColorHex(getBiteTier(waterbody.biteChance))
-    const osmId = waterbody.osmId
-    const cached = osmId ? geometryCache.current.get(osmId) : undefined
-    const pending = pendingSelectionRef.current
-    const initialGeometry =
-      cached ??
-      (pending?.id === selectedId ? pending.geometry : undefined)
+      const waterbody = waterbodies.find((item) => item.id === selectedId)
+      if (!waterbody) {
+        setSelectedPolygon(null)
+        return
+      }
 
-    pendingSelectionRef.current = null
+      const color = getBiteColorHex(getBiteTier(waterbody.biteChance))
+      const osmId = waterbody.osmId
+      const cached = osmId ? geometryCache.current.get(osmId) : undefined
+      const pending = pendingSelectionRef.current
+      const initialGeometry =
+        cached ??
+        (pending?.id === selectedId ? pending.geometry : undefined)
 
-    if (initialGeometry) {
-      setSelectedPolygon({
-        id: selectedId,
-        geometry: initialGeometry,
-        color,
+      pendingSelectionRef.current = null
+
+      if (initialGeometry) {
+        setSelectedPolygon({
+          id: selectedId,
+          geometry: initialGeometry,
+          color,
+        })
+        fitToGeometry(map, initialGeometry)
+      }
+
+      if (cached || !osmId) return
+
+      // CARTO's vector tiles are clipped at tile boundaries, so a click only
+      // gives us a fragment of the lake. Fetch the full OSM geometry and
+      // replace the fragment once it arrives.
+      fetchFullGeometry(osmId).then((geometry) => {
+        if (
+          cancelled ||
+          !geometry ||
+          activeSelectionRef.current !== selectedId
+        ) {
+          return
+        }
+        geometryCache.current.set(osmId, geometry)
+        setSelectedPolygon({ id: selectedId, geometry, color })
+        fitToGeometry(map, geometry)
       })
-      fitToGeometry(map, initialGeometry)
     }
 
-    if (cached || !osmId) return
+    queueMicrotask(applySelection)
 
-    // CARTO's vector tiles are clipped at tile boundaries, so a click only
-    // gives us a fragment of the lake. Fetch the full OSM geometry and
-    // replace the fragment once it arrives.
-    fetchFullGeometry(osmId).then((geometry) => {
-      if (!geometry || activeSelectionRef.current !== selectedId) return
-      geometryCache.current.set(osmId, geometry)
-      setSelectedPolygon({ id: selectedId, geometry, color })
-      fitToGeometry(map, geometry)
-    })
+    return () => {
+      cancelled = true
+    }
   }, [selectedId, waterbodies, mapLoaded, fitToGeometry])
 
   const resolveWaterbody = useCallback(
-    (map: MaplibreMap, point: MaplibrePoint): WaterbodyHit | null => {
+    (
+      map: MaplibreMap,
+      point: MaplibrePoint,
+      mode: "hover" | "click" = "click"
+    ): WaterbodyHit | null => {
       if (!map.getLayer("water")) return null
 
       const features = map.queryRenderedFeatures(point, { layers: ["water"] })
       if (features.length === 0) return null
 
+      const featureGeometry = features
+        .map((feature) => feature.geometry as Geometry)
+        .find(
+          (geometry): geometry is Polygon | MultiPolygon =>
+            geometry.type === "Polygon" ||
+            geometry.type === "MultiPolygon"
+        )
+
+      if (!featureGeometry) return null
+
       const cursor = map.unproject(point)
-      const cursorPoint: [number, number] = [cursor.lng, cursor.lat]
+      let best: {
+        waterbody: WaterBody
+        geometry: Geometry
+        distance: number
+      } | null = null
 
       for (const feature of features as MapGeoJSONFeature[]) {
-        const geometry = feature.geometry
-        if (geometry.type !== "Polygon" && geometry.type !== "MultiPolygon") {
+        const geometry = feature.geometry as Geometry
+        if (
+          geometry.type !== "Polygon" &&
+          geometry.type !== "MultiPolygon"
+        ) {
           continue
         }
 
-        const polygon = getContainingPolygon(geometry, cursorPoint)
-        if (!polygon) continue
+        const properties = feature.properties ?? {}
+        const names = [
+          properties.name,
+          properties["name:pl"],
+          properties["name:en"],
+        ].filter(
+          (value): value is string =>
+            typeof value === "string" && value.length > 0
+        )
 
-        const bounds = ringBounds(polygon[0])
-        let best: { waterbody: WaterBody; score: number } | null = null
+        for (const name of names) {
+          const candidates =
+            nameLookup.get(name.toLowerCase()) ??
+            nameLookup.get(normalizeName(name))
+          if (!candidates) continue
 
-        for (const waterbody of waterbodies) {
-          if (
-            waterbody.lon < bounds.minLon ||
-            waterbody.lon > bounds.maxLon ||
-            waterbody.lat < bounds.minLat ||
-            waterbody.lat > bounds.maxLat
-          ) {
-            continue
-          }
+          for (const waterbody of candidates) {
+            const dx =
+              (waterbody.lon - cursor.lng) *
+              Math.cos((cursor.lat * Math.PI) / 180)
+            const dy = waterbody.lat - cursor.lat
+            const distance = dx * dx + dy * dy
 
-          const projected = map.project([waterbody.lon, waterbody.lat])
-          const dx = projected.x - point.x
-          const dy = projected.y - point.y
-          const distance = dx * dx + dy * dy
-          const inside = polygonContains(
-            [waterbody.lon, waterbody.lat],
-            polygon
-          )
-
-          // Prefer a waterbody whose point is inside the hovered polygon.
-          // Some irregular lakes have their OSM centroid just outside the
-          // generalized tile polygon, so fall back to the nearest point in
-          // the polygon's bounding box.
-          const score = inside ? distance : distance + 1e9
-
-          if (!best || score < best.score) {
-            best = { waterbody, score }
-          }
-        }
-
-        if (best) {
-          return {
-            waterbody: best.waterbody,
-            geometry: { type: "Polygon", coordinates: polygon },
+            if (!best || distance < best.distance) {
+              best = { waterbody, geometry, distance }
+            }
           }
         }
       }
 
-      return null
+      if (!best && mode === "click") {
+        const inPoland =
+          cursor.lat >= 49 &&
+          cursor.lat <= 54.9 &&
+          cursor.lng >= 14.1 &&
+          cursor.lng <= 24.2
+
+        if (inPoland) {
+          // CARTO drops water names at overview zooms, so fall back to the
+          // nearest indexed waterbody around the click point.
+          const zoom = map.getZoom()
+          const radius = zoom < 8 ? 1.2 : zoom < 11 ? 0.25 : 0.08
+          const candidates = getNearbyWaterbodies(
+            cursor.lat,
+            cursor.lng,
+            radius
+          )
+
+          for (const waterbody of candidates) {
+            const dx =
+              (waterbody.lon - cursor.lng) *
+              Math.cos((cursor.lat * Math.PI) / 180)
+            const dy = waterbody.lat - cursor.lat
+            const distance = dx * dx + dy * dy
+
+            if (!best || distance < best.distance) {
+              best = { waterbody, geometry: featureGeometry, distance }
+            }
+          }
+        }
+      }
+
+      if (!best) return null
+
+      return {
+        waterbody: best.waterbody,
+        geometry: best.geometry,
+      }
     },
-    [waterbodies]
+    [getNearbyWaterbodies, nameLookup]
   )
 
   const handleClick = useCallback(
@@ -489,7 +658,7 @@ export function WaterbodyMap({
       const map = mapRef.current?.getMap()
       if (!map) return
 
-      const hit = resolveWaterbody(map, event.point)
+      const hit = resolveWaterbody(map, event.point, "click")
       if (!hit) {
         activeSelectionRef.current = null
         pendingSelectionRef.current = null
@@ -514,7 +683,7 @@ export function WaterbodyMap({
       const map = mapRef.current?.getMap()
       if (!map) return
 
-      const hit = resolveWaterbody(map, event.point)
+      const hit = resolveWaterbody(map, event.point, "hover")
 
       if (hit) {
         setHovered({
@@ -543,6 +712,41 @@ export function WaterbodyMap({
     if (map) map.getCanvas().style.cursor = ""
   }, [])
 
+  const handleLocate = useCallback(() => {
+    const map = mapRef.current?.getMap()
+    if (!map) return
+
+    if (!navigator.geolocation) {
+      setLocationError("unavailable")
+      return
+    }
+
+    setLocating(true)
+    setLocationError(null)
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude, accuracy } = position.coords
+        setUserLocation({ lat: latitude, lon: longitude, accuracy })
+        setLocating(false)
+        map.flyTo({
+          center: [longitude, latitude],
+          zoom: 13,
+          duration: 1200,
+        })
+      },
+      (error) => {
+        setLocating(false)
+        setLocationError(
+          error.code === error.PERMISSION_DENIED ? "denied" : "unavailable"
+        )
+        if (errorTimer.current) clearTimeout(errorTimer.current)
+        errorTimer.current = setTimeout(() => setLocationError(null), 5000)
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    )
+  }, [])
+
   return (
     <div className="relative h-full w-full overflow-hidden bg-secondary/40">
       <Map
@@ -557,14 +761,25 @@ export function WaterbodyMap({
         onMouseLeave={handleMouseLeave}
         onMoveStart={handleMoveStart}
       >
+        <Source id="poland-mask" type="geojson" data="/maps/poland-mask.json">
+          <Layer
+            id="poland-mask-fill"
+            type="fill"
+            paint={{
+              "fill-color": "#f8fafc",
+              "fill-opacity": 0.68,
+            }}
+          />
+        </Source>
+
         <Source id="poland-outline" type="geojson" data="/maps/poland.json">
           <Layer
             id="poland-outline-line"
             type="line"
             paint={{
               "line-color": "#15566a",
-              "line-width": 1.2,
-              "line-opacity": 0.5,
+              "line-width": 1.5,
+              "line-opacity": 0.75,
             }}
           />
         </Source>
@@ -607,25 +822,109 @@ export function WaterbodyMap({
                 type="fill"
                 paint={{
                   "fill-color": selectedPolygon.color,
-                  "fill-opacity": 0.9,
+                  "fill-opacity": 0.22,
+                }}
+              />
+              <Layer
+                id="selected-waterbody-casing"
+                type="line"
+                paint={{
+                  "line-color": "#ffffff",
+                  "line-width": 5,
+                  "line-opacity": 0.9,
                 }}
               />
               <Layer
                 id="selected-waterbody-outline"
                 type="line"
                 paint={{
-                  "line-color": "#ffffff",
-                  "line-width": 1.5,
-                  "line-opacity": 0.9,
+                  "line-color": selectedPolygon.color,
+                  "line-width": 2.5,
+                  "line-opacity": 1,
                 }}
               />
             </Source>
           )
         ) : null}
 
+        {userLocation ? (
+          <>
+            <Source
+              id="user-location-accuracy"
+              type="geojson"
+              data={createAccuracyPolygon(
+                userLocation.lon,
+                userLocation.lat,
+                userLocation.accuracy
+              )}
+            >
+              <Layer
+                id="user-location-accuracy-fill"
+                type="fill"
+                paint={{
+                  "fill-color": "#15566a",
+                  "fill-opacity": 0.12,
+                }}
+              />
+              <Layer
+                id="user-location-accuracy-line"
+                type="line"
+                paint={{
+                  "line-color": "#15566a",
+                  "line-width": 1,
+                  "line-opacity": 0.45,
+                }}
+              />
+            </Source>
+            <Marker
+              longitude={userLocation.lon}
+              latitude={userLocation.lat}
+              anchor="center"
+            >
+              <span
+                role="img"
+                aria-label={t("map.yourLocation")}
+                title={t("map.yourLocation")}
+                className="block size-4 rounded-full border-[3px] border-white bg-primary shadow-md"
+              />
+            </Marker>
+          </>
+        ) : null}
+
         <NavigationControl position="bottom-right" showCompass={false} />
         <AttributionControl compact position="bottom-right" />
       </Map>
+
+      <div className="absolute right-4 bottom-24 z-30 grid justify-items-end gap-2">
+        {locationError ? (
+          <p
+            role="status"
+            className="rounded-md border border-border bg-background/95 px-2.5 py-1.5 text-xs shadow-sm"
+          >
+            {t(
+              locationError === "denied"
+                ? "map.locationDenied"
+                : "map.locationUnavailable"
+            )}
+          </p>
+        ) : null}
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          onClick={handleLocate}
+          disabled={locating}
+          aria-label={locating ? t("map.locating") : t("map.locate")}
+          title={locating ? t("map.locating") : t("map.locate")}
+          className="bg-background/95 shadow-md backdrop-blur"
+        >
+          {locating ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <LocateFixed className="size-4" />
+          )}
+        </Button>
+      </div>
 
       {hovered ? (
         <div

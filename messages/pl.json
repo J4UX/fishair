@@ -164,7 +164,12 @@
       "demoNotice": "Dane demonstracyjne: warunki i gatunki są generowane na potrzeby prototypu.",
       "closePanel": "Zamknij panel",
       "clickForDetails": "Kliknij, aby zobaczyć szczegóły",
-      "showResults": "Pokaż wyniki ({count, number})"
+      "showResults": "Pokaż wyniki ({count, number})",
+      "locate": "Pokaż moją lokalizację",
+      "locating": "Ustalanie lokalizacji...",
+      "locationDenied": "Brak dostępu do lokalizacji",
+      "locationUnavailable": "Nie udało się ustalić lokalizacji",
+      "yourLocation": "Twoja lokalizacja"
     },
     "regions": {
       "warminskoMazurskie": "Warmińsko-Mazurskie",

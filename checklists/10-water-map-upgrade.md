@@ -1,51 +1,58 @@
 # 10 - Upgraded Water Map
 
-## Branch and data
+## Data
 
-- [x] Create `feat/upgraded-water-map` before map feature work
 - [x] Add a reproducible waterbody index builder
 - [x] Generate a searchable index with 28,778 named waterbodies
 - [x] Add deterministic demo bite chances and species assignments
 - [x] Add a CMS seed script for fish species, PZW zones, and fishing spots
+- [x] Generate a world-minus-Poland mask from the Poland GeoJSON
 
-## Map rendering
+## Fullscreen map
 
-- [x] Replace the SVG map with MapLibre GL
-- [x] Use a Carto vector basemap
-- [x] Fit the initial view to the full territory of Poland
-- [x] Highlight the Poland outline
-- [x] Style inland water and waterways with the FISH.AIR palette
-- [x] Cluster 28k markers for performance
-- [x] Expand clusters on click
-- [x] Select a marker on click
-- [x] Show a hover tooltip with name and bite chance
-- [x] Keep marker selection free of scale transforms
+- [x] Keep the map fullscreen below the global header
+- [x] Overlay the search card on the map
+- [x] Overlay the filter and list panel on desktop
+- [x] Use mobile sheets for the list and filters
+- [x] Keep breadcrumbs visible inside the overlay
+- [x] Keep the header navigation unchanged
 
-## Search and filters
+## Water rendering
+
+- [x] Render actual waterbody polygons from CARTO vector tiles
+- [x] Add a visible outline around every water polygon
+- [x] Style rivers and waterways as lines
+- [x] Remove marker clusters and the old dot layer
+- [x] Highlight the selected waterbody with its exact OSM geometry
+- [x] Use a light fill and colored outline for selected water
+- [x] Dim everything outside Poland with a mask
+- [x] Keep the Poland border visible above the mask
+
+## Location
+
+- [x] Add a locate control to the map
+- [x] Request browser geolocation on demand
+- [x] Fly to the user location
+- [x] Show a location marker and accuracy ring
+- [x] Show translated permission and unavailable states
+
+## Interaction and performance
 
 - [x] Search by waterbody name with keyboard support
 - [x] Fly to a selected search result
-- [x] Filter by water type
-- [x] Filter by condition tier
-- [x] Filter by region
-- [x] Filter by fish species
-- [x] Keep filter state in sync between desktop sidebar and mobile sheet
-- [x] Show unique result counts and reset controls
-- [x] Deduplicate the visible list by waterbody name
-
-## Detail panel
-
-- [x] Show type, region, and bite chance
-- [x] Load live demo conditions from `/api/fishing-conditions`
-- [x] Show water temperature, air temperature, pressure, wind, and cloud cover
-- [x] Show per species bite chances
-- [x] Show the demo data notice
-- [x] Provide a desktop side panel and a mobile bottom panel
+- [x] Filter by water type, condition tier, region, and species
+- [x] Keep desktop and mobile filters in sync
+- [x] Resolve clicks by waterbody name when tiles expose names
+- [x] Fall back to a grid-based nearest waterbody lookup at overview zooms
+- [x] Remove the full 28,778 item scan from hover and click handlers
+- [x] Keep hover resolution name-only so pointer movement stays cheap
+- [x] Show the detail panel with live demo conditions and species chances
 
 ## Responsive verification
 
-- [x] Desktop map workspace at 1440px
-- [x] Tablet map workspace at 768px
-- [x] Mobile map, filters sheet, list sheet, and detail panel at 390px
-- [x] No horizontal overflow at any checked width
+- [x] Desktop map at 1440px
+- [x] Tablet map at 768px
+- [x] Mobile map, sheets, detail panel, and location at 390px
+- [x] No horizontal overflow at checked widths
 - [x] No console errors on the map route
+- [x] Waterbody click verified on the map and from search

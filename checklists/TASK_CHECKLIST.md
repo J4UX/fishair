@@ -43,8 +43,9 @@ Status: complete
 - [x] Rybopedia fish cards link to real subroutes such as `/en/rybopedia/perch`
 - [x] Fish detail pages render breadcrumbs and SEO metadata
 - [x] Homepage keeps a fullscreen hero video and follows the editorial reference layout
-- [x] Map page supports search, cluster expansion, filters, and a live conditions detail panel
-- [x] Demo data is reproducible through `npm run build:map-index` and `npm run seed:map`
+- [x] Map page supports search, waterbody outlines, filters, location, and a live conditions detail panel
+- [x] Map dims everything outside Poland and renders actual waterbody polygons instead of dots
+- [x] Demo data is reproducible through `npm run build:map-index`, `npm run build:poland-mask`, and `npm run seed:map`
 
 ## Completion rule
 

@@ -14,7 +14,8 @@
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
     "seed:map": "payload run scripts/seed-map-data.ts",
-    "build:map-index": "node scripts/build-waterbody-index.mjs"
+    "build:map-index": "node scripts/build-waterbody-index.mjs",
+    "build:poland-mask": "node scripts/build-poland-mask.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",

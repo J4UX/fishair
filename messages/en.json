@@ -164,7 +164,12 @@
       "demoNotice": "Demo data: conditions and species are generated for this prototype.",
       "closePanel": "Close panel",
       "clickForDetails": "Click for details",
-      "showResults": "Show results ({count, number})"
+      "showResults": "Show results ({count, number})",
+      "locate": "Show my location",
+      "locating": "Locating...",
+      "locationDenied": "Location access denied",
+      "locationUnavailable": "Could not determine location",
+      "yourLocation": "Your location"
     },
     "regions": {
       "warminskoMazurskie": "Warmian-Masurian",
