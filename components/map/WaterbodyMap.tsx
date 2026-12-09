@@ -11,20 +11,12 @@ import Map, {
   type MapRef,
 } from "react-map-gl/maplibre"
 import type {
+  FilterSpecification,
   Map as MaplibreMap,
   MapGeoJSONFeature,
   Point as MaplibrePoint,
 } from "maplibre-gl"
-import type {
-  Feature,
-  FeatureCollection,
-  Geometry,
-  LineString,
-  MultiLineString,
-  MultiPolygon,
-  Polygon,
-  Position,
-} from "geojson"
+import type { Feature, Polygon, Position } from "geojson"
 import { useTranslations } from "next-intl"
 import { LocateFixed, Loader2 } from "lucide-react"
 import "maplibre-gl/dist/maplibre-gl.css"
@@ -45,6 +37,11 @@ const INITIAL_VIEW_STATE = {
 const WATER_FILL = "#8ed0ee"
 const WATER_OUTLINE = "#0b6fa4"
 const WATERBODY_CELL_SIZE = 0.05
+const NO_MATCH_FILTER: FilterSpecification = [
+  "==",
+  ["get", "name"],
+  "__none__",
+]
 
 export interface MapFocus {
   lat: number
@@ -61,9 +58,10 @@ interface WaterbodyMapProps {
   onClearSelection: () => void
 }
 
-interface WaterbodyHit {
+interface HoveredWaterbody {
   waterbody: WaterBody
-  geometry: Geometry
+  x: number
+  y: number
 }
 
 interface UserLocation {
@@ -72,133 +70,25 @@ interface UserLocation {
   accuracy: number
 }
 
-interface HoveredWaterbody {
-  waterbody: WaterBody
-  x: number
-  y: number
-}
-
-type Ring = Position[]
-
-function walkCoordinates(
-  coordinates: unknown,
-  visit: (lon: number, lat: number) => void
-) {
-  if (!Array.isArray(coordinates)) return
-
-  if (typeof coordinates[0] === "number") {
-    const [lon, lat] = coordinates as [number, number]
-    if (typeof lon === "number" && typeof lat === "number") visit(lon, lat)
-    return
-  }
-
-  for (const child of coordinates) walkCoordinates(child, visit)
-}
-
-function geometryBounds(
-  geometry: Geometry
-): [[number, number], [number, number]] | null {
-  if (geometry.type === "GeometryCollection") {
-    let collectionBounds: [[number, number], [number, number]] | null = null
-
-    for (const child of geometry.geometries) {
-      const childBounds = geometryBounds(child)
-      if (!childBounds) continue
-
-      collectionBounds = collectionBounds
-        ? [
-            [
-              Math.min(collectionBounds[0][0], childBounds[0][0]),
-              Math.min(collectionBounds[0][1], childBounds[0][1]),
-            ],
-            [
-              Math.max(collectionBounds[1][0], childBounds[1][0]),
-              Math.max(collectionBounds[1][1], childBounds[1][1]),
-            ],
-          ]
-        : childBounds
-    }
-
-    return collectionBounds
-  }
-
-  let minLon = Number.POSITIVE_INFINITY
-  let minLat = Number.POSITIVE_INFINITY
-  let maxLon = Number.NEGATIVE_INFINITY
-  let maxLat = Number.NEGATIVE_INFINITY
-
-  walkCoordinates(geometry.coordinates, (lon, lat) => {
-    if (lon < minLon) minLon = lon
-    if (lon > maxLon) maxLon = lon
-    if (lat < minLat) minLat = lat
-    if (lat > maxLat) maxLat = lat
-  })
-
-  if (
-    !Number.isFinite(minLon) ||
-    !Number.isFinite(minLat) ||
-    !Number.isFinite(maxLon) ||
-    !Number.isFinite(maxLat)
-  ) {
-    return null
-  }
-
-  return [
-    [minLon, minLat],
-    [maxLon, maxLat],
-  ]
-}
-
-function ringArea(ring: Ring): number {
-  let area = 0
-
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    area += ring[j][0] * ring[i][1] - ring[i][0] * ring[j][1]
-  }
-
-  return Math.abs(area / 2)
-}
-
-function geometryArea(geometry: Polygon | MultiPolygon): number {
-  if (geometry.type === "Polygon") {
-    return ringArea(geometry.coordinates[0] ?? [])
-  }
-
-  return geometry.coordinates.reduce(
-    (total, polygon) => total + ringArea(polygon[0] ?? []),
-    0
-  )
-}
-
-function lineLength(coordinates: Position[]): number {
-  let length = 0
-
-  for (let i = 1; i < coordinates.length; i += 1) {
-    const [x1, y1] = coordinates[i - 1]
-    const [x2, y2] = coordinates[i]
-    length += Math.hypot(x2 - x1, y2 - y1)
-  }
-
-  return length
-}
-
-function geometryLength(geometry: LineString | MultiLineString): number {
-  if (geometry.type === "LineString") {
-    return lineLength(geometry.coordinates)
-  }
-
-  return geometry.coordinates.reduce(
-    (total, line) => total + lineLength(line),
-    0
-  )
-}
-
 function normalizeName(value: string): string {
   return value
     .toLowerCase()
     .replace(/^jezioro\s+/, "")
     .replace(/\s+/g, " ")
     .trim()
+}
+
+function buildNameFilter(waterbody: WaterBody): FilterSpecification {
+  const stripped = waterbody.name.replace(/^jezioro\s+/i, "").trim()
+  const variants = Array.from(
+    new Set([waterbody.name, stripped, `Jezioro ${stripped}`])
+  ).map((value) => value.toLowerCase())
+
+  return [
+    "in",
+    ["downcase", ["get", "name"]],
+    ["literal", variants],
+  ]
 }
 
 function createAccuracyPolygon(
@@ -237,47 +127,6 @@ function createAccuracyPolygon(
   }
 }
 
-async function fetchFullGeometry(osmId: string): Promise<Geometry | null> {
-  try {
-    const response = await fetch(
-      `/api/osm-geometry?osmId=${encodeURIComponent(osmId)}`
-    )
-    if (!response.ok) return null
-
-    const data = (await response.json()) as FeatureCollection
-    let bestPolygon: Polygon | MultiPolygon | null = null
-    let bestArea = 0
-    let bestLine: LineString | MultiLineString | null = null
-    let bestLength = 0
-
-    for (const feature of data.features) {
-      const geometry = feature.geometry
-      if (!geometry) continue
-
-      if (geometry.type === "Polygon" || geometry.type === "MultiPolygon") {
-        const area = geometryArea(geometry)
-        if (area > bestArea) {
-          bestArea = area
-          bestPolygon = geometry
-        }
-      } else if (
-        geometry.type === "LineString" ||
-        geometry.type === "MultiLineString"
-      ) {
-        const length = geometryLength(geometry)
-        if (length > bestLength) {
-          bestLength = length
-          bestLine = geometry
-        }
-      }
-    }
-
-    return bestPolygon ?? bestLine
-  } catch {
-    return null
-  }
-}
-
 export function WaterbodyMap({
   waterbodies,
   selectedId,
@@ -287,19 +136,8 @@ export function WaterbodyMap({
 }: WaterbodyMapProps) {
   const t = useTranslations("mapa")
   const mapRef = useRef<MapRef>(null)
-  const geometryCache = useRef(new globalThis.Map<string, Geometry>())
-  const activeSelectionRef = useRef<string | null>(null)
-  const pendingSelectionRef = useRef<{
-    id: string
-    geometry: Geometry
-  } | null>(null)
   const [mapLoaded, setMapLoaded] = useState(false)
   const [hovered, setHovered] = useState<HoveredWaterbody | null>(null)
-  const [selectedPolygon, setSelectedPolygon] = useState<{
-    id: string
-    geometry: Geometry
-    color: string
-  } | null>(null)
   const [userLocation, setUserLocation] = useState<UserLocation | null>(null)
   const [locating, setLocating] = useState(false)
   const [locationError, setLocationError] = useState<
@@ -397,42 +235,75 @@ export function WaterbodyMap({
       | { source?: string; "source-layer"?: string }
       | undefined
 
-    if (
-      styleWater?.source &&
-      styleWater["source-layer"] &&
-      !map.getLayer("water-outline")
-    ) {
+    if (styleWater?.source && styleWater["source-layer"]) {
       const firstSymbol = map
         .getStyle()
         .layers?.find((layer) => layer.type === "symbol")?.id
 
-      map.addLayer(
-        {
-          id: "water-outline",
-          type: "line",
-          source: styleWater.source,
-          "source-layer": styleWater["source-layer"],
-          filter: ["==", ["geometry-type"], "Polygon"],
-          paint: {
-            "line-color": WATER_OUTLINE,
-            "line-width": [
-              "interpolate",
-              ["linear"],
-              ["zoom"],
-              5,
-              0.4,
-              9,
-              0.9,
-              13,
-              1.5,
-              16,
-              2.2,
-            ],
-            "line-opacity": 0.9,
+      if (!map.getLayer("water-outline")) {
+        map.addLayer(
+          {
+            id: "water-outline",
+            type: "line",
+            source: styleWater.source,
+            "source-layer": styleWater["source-layer"],
+            filter: ["==", ["geometry-type"], "Polygon"],
+            paint: {
+              "line-color": WATER_OUTLINE,
+              "line-width": [
+                "interpolate",
+                ["linear"],
+                ["zoom"],
+                5,
+                0.4,
+                9,
+                0.9,
+                13,
+                1.5,
+                16,
+                2.2,
+              ],
+              "line-opacity": 0.9,
+            },
           },
-        },
-        firstSymbol
-      )
+          firstSymbol
+        )
+      }
+
+      if (!map.getLayer("selected-water-fill")) {
+        map.addLayer(
+          {
+            id: "selected-water-fill",
+            type: "fill",
+            source: styleWater.source,
+            "source-layer": styleWater["source-layer"],
+            filter: NO_MATCH_FILTER,
+            paint: {
+              "fill-color": WATER_OUTLINE,
+              "fill-opacity": 0.18,
+            },
+          },
+          firstSymbol
+        )
+      }
+
+      if (!map.getLayer("selected-water-outline")) {
+        map.addLayer(
+          {
+            id: "selected-water-outline",
+            type: "line",
+            source: styleWater.source,
+            "source-layer": styleWater["source-layer"],
+            filter: NO_MATCH_FILTER,
+            paint: {
+              "line-color": WATER_OUTLINE,
+              "line-width": 3,
+              "line-opacity": 1,
+            },
+          },
+          firstSymbol
+        )
+      }
     }
 
     setMapLoaded(true)
@@ -447,140 +318,48 @@ export function WaterbodyMap({
     map.flyTo({
       center: [focus.lon, focus.lat],
       zoom: focus.zoom ?? 11,
-      duration: 1100,
+      duration: 900,
     })
   }, [focus, mapLoaded])
 
-  const fitToGeometry = useCallback(
-    (map: MaplibreMap, geometry: Geometry) => {
-      const bounds = geometryBounds(geometry)
-      if (!bounds) return
-
-      const width = window.innerWidth
-      const height = window.innerHeight
-      const isDesktop = width >= 1024
-
-      map.fitBounds(bounds, {
-        padding: isDesktop
-          ? { top: 80, bottom: 80, left: 380, right: 380 }
-          : {
-              top: 90,
-              bottom: Math.round(height * 0.55),
-              left: 24,
-              right: 24,
-            },
-        maxZoom: 15,
-        duration: 900,
-      })
-    },
-    []
-  )
-
   useEffect(() => {
-    activeSelectionRef.current = selectedId
-    let cancelled = false
+    if (!mapLoaded) return
 
-    const applySelection = () => {
-      if (cancelled) return
+    const map = mapRef.current?.getMap()
+    if (!map) return
 
-      if (!selectedId) {
-        setSelectedPolygon(null)
-        return
-      }
+    const selected = waterbodies.find((item) => item.id === selectedId)
+    const filter = selected ? buildNameFilter(selected) : NO_MATCH_FILTER
+    const color = selected
+      ? getBiteColorHex(getBiteTier(selected.biteChance))
+      : WATER_OUTLINE
 
-      if (!mapLoaded) return
-
-      const map = mapRef.current?.getMap()
-      if (!map) return
-
-      const waterbody = waterbodies.find((item) => item.id === selectedId)
-      if (!waterbody) {
-        setSelectedPolygon(null)
-        return
-      }
-
-      const color = getBiteColorHex(getBiteTier(waterbody.biteChance))
-      const osmId = waterbody.osmId
-      const cached = osmId ? geometryCache.current.get(osmId) : undefined
-      const pending = pendingSelectionRef.current
-      const initialGeometry =
-        cached ??
-        (pending?.id === selectedId ? pending.geometry : undefined)
-
-      pendingSelectionRef.current = null
-
-      if (initialGeometry) {
-        setSelectedPolygon({
-          id: selectedId,
-          geometry: initialGeometry,
-          color,
-        })
-        fitToGeometry(map, initialGeometry)
-      }
-
-      if (cached || !osmId) return
-
-      // CARTO's vector tiles are clipped at tile boundaries, so a click only
-      // gives us a fragment of the lake. Fetch the full OSM geometry and
-      // replace the fragment once it arrives.
-      fetchFullGeometry(osmId).then((geometry) => {
-        if (
-          cancelled ||
-          !geometry ||
-          activeSelectionRef.current !== selectedId
-        ) {
-          return
-        }
-        geometryCache.current.set(osmId, geometry)
-        setSelectedPolygon({ id: selectedId, geometry, color })
-        fitToGeometry(map, geometry)
-      })
+    if (map.getLayer("selected-water-fill")) {
+      map.setFilter("selected-water-fill", filter)
+      map.setPaintProperty("selected-water-fill", "fill-color", color)
     }
 
-    queueMicrotask(applySelection)
-
-    return () => {
-      cancelled = true
+    if (map.getLayer("selected-water-outline")) {
+      map.setFilter("selected-water-outline", filter)
+      map.setPaintProperty("selected-water-outline", "line-color", color)
     }
-  }, [selectedId, waterbodies, mapLoaded, fitToGeometry])
+  }, [selectedId, waterbodies, mapLoaded])
 
   const resolveWaterbody = useCallback(
     (
       map: MaplibreMap,
       point: MaplibrePoint,
       mode: "hover" | "click" = "click"
-    ): WaterbodyHit | null => {
+    ): WaterBody | null => {
       if (!map.getLayer("water")) return null
 
       const features = map.queryRenderedFeatures(point, { layers: ["water"] })
       if (features.length === 0) return null
 
-      const featureGeometry = features
-        .map((feature) => feature.geometry as Geometry)
-        .find(
-          (geometry): geometry is Polygon | MultiPolygon =>
-            geometry.type === "Polygon" ||
-            geometry.type === "MultiPolygon"
-        )
-
-      if (!featureGeometry) return null
-
       const cursor = map.unproject(point)
-      let best: {
-        waterbody: WaterBody
-        geometry: Geometry
-        distance: number
-      } | null = null
+      let best: { waterbody: WaterBody; score: number } | null = null
 
       for (const feature of features as MapGeoJSONFeature[]) {
-        const geometry = feature.geometry as Geometry
-        if (
-          geometry.type !== "Polygon" &&
-          geometry.type !== "MultiPolygon"
-        ) {
-          continue
-        }
-
         const properties = feature.properties ?? {}
         const names = [
           properties.name,
@@ -602,10 +381,10 @@ export function WaterbodyMap({
               (waterbody.lon - cursor.lng) *
               Math.cos((cursor.lat * Math.PI) / 180)
             const dy = waterbody.lat - cursor.lat
-            const distance = dx * dx + dy * dy
+            const score = dx * dx + dy * dy
 
-            if (!best || distance < best.distance) {
-              best = { waterbody, geometry, distance }
+            if (!best || score < best.score) {
+              best = { waterbody, score }
             }
           }
         }
@@ -619,8 +398,6 @@ export function WaterbodyMap({
           cursor.lng <= 24.2
 
         if (inPoland) {
-          // CARTO drops water names at overview zooms, so fall back to the
-          // nearest indexed waterbody around the click point.
           const zoom = map.getZoom()
           const radius = zoom < 8 ? 1.2 : zoom < 11 ? 0.25 : 0.08
           const candidates = getNearbyWaterbodies(
@@ -634,21 +411,16 @@ export function WaterbodyMap({
               (waterbody.lon - cursor.lng) *
               Math.cos((cursor.lat * Math.PI) / 180)
             const dy = waterbody.lat - cursor.lat
-            const distance = dx * dx + dy * dy
+            const score = dx * dx + dy * dy
 
-            if (!best || distance < best.distance) {
-              best = { waterbody, geometry: featureGeometry, distance }
+            if (!best || score < best.score) {
+              best = { waterbody, score }
             }
           }
         }
       }
 
-      if (!best) return null
-
-      return {
-        waterbody: best.waterbody,
-        geometry: best.geometry,
-      }
+      return best?.waterbody ?? null
     },
     [getNearbyWaterbodies, nameLookup]
   )
@@ -659,21 +431,15 @@ export function WaterbodyMap({
       if (!map) return
 
       const hit = resolveWaterbody(map, event.point, "click")
+
       if (!hit) {
-        activeSelectionRef.current = null
-        pendingSelectionRef.current = null
-        setSelectedPolygon(null)
         setHovered(null)
         onClearSelection()
         return
       }
 
       setHovered(null)
-      pendingSelectionRef.current = {
-        id: hit.waterbody.id,
-        geometry: hit.geometry,
-      }
-      onSelect(hit.waterbody)
+      onSelect(hit)
     },
     [onClearSelection, onSelect, resolveWaterbody]
   )
@@ -687,7 +453,7 @@ export function WaterbodyMap({
 
       if (hit) {
         setHovered({
-          waterbody: hit.waterbody,
+          waterbody: hit,
           x: event.point.x,
           y: event.point.y,
         })
@@ -783,69 +549,6 @@ export function WaterbodyMap({
             }}
           />
         </Source>
-
-        {selectedPolygon ? (
-          selectedPolygon.geometry.type === "LineString" ||
-          selectedPolygon.geometry.type === "MultiLineString" ? (
-            <Source
-              id="selected-waterbody-line-source"
-              type="geojson"
-              data={selectedPolygon.geometry}
-            >
-              <Layer
-                id="selected-waterbody-line-casing"
-                type="line"
-                paint={{
-                  "line-color": "#ffffff",
-                  "line-width": 6,
-                  "line-opacity": 0.9,
-                }}
-              />
-              <Layer
-                id="selected-waterbody-line"
-                type="line"
-                paint={{
-                  "line-color": selectedPolygon.color,
-                  "line-width": 4,
-                  "line-opacity": 0.95,
-                }}
-              />
-            </Source>
-          ) : (
-            <Source
-              id="selected-waterbody"
-              type="geojson"
-              data={selectedPolygon.geometry}
-            >
-              <Layer
-                id="selected-waterbody-fill"
-                type="fill"
-                paint={{
-                  "fill-color": selectedPolygon.color,
-                  "fill-opacity": 0.22,
-                }}
-              />
-              <Layer
-                id="selected-waterbody-casing"
-                type="line"
-                paint={{
-                  "line-color": "#ffffff",
-                  "line-width": 5,
-                  "line-opacity": 0.9,
-                }}
-              />
-              <Layer
-                id="selected-waterbody-outline"
-                type="line"
-                paint={{
-                  "line-color": selectedPolygon.color,
-                  "line-width": 2.5,
-                  "line-opacity": 1,
-                }}
-              />
-            </Source>
-          )
-        ) : null}
 
         {userLocation ? (
           <>

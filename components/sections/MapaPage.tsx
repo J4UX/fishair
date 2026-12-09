@@ -296,15 +296,32 @@ export function MapaPage() {
     })
   }, [])
 
-  const handleListSelect = useCallback((waterbody: WaterBody) => {
-    setSelected(waterbody)
-    setListOpen(false)
+  const focusOnWaterbody = useCallback((waterbody: WaterBody) => {
+    setFocus({
+      lat: waterbody.lat,
+      lon: waterbody.lon,
+      zoom: waterbody.type === "river" ? 12 : 10.8,
+      nonce: Date.now(),
+    })
   }, [])
 
-  const handleSearchSelect = useCallback((waterbody: WaterBody) => {
-    setSelected(waterbody)
-    setQuery("")
-  }, [])
+  const handleListSelect = useCallback(
+    (waterbody: WaterBody) => {
+      setSelected(waterbody)
+      focusOnWaterbody(waterbody)
+      setListOpen(false)
+    },
+    [focusOnWaterbody]
+  )
+
+  const handleSearchSelect = useCallback(
+    (waterbody: WaterBody) => {
+      setSelected(waterbody)
+      focusOnWaterbody(waterbody)
+      setQuery("")
+    },
+    [focusOnWaterbody]
+  )
 
   const emptyList = (
     <EmptyState

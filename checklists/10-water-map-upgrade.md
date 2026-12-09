@@ -23,8 +23,10 @@
 - [x] Add a visible outline around every water polygon
 - [x] Style rivers and waterways as lines
 - [x] Remove marker clusters and the old dot layer
-- [x] Highlight the selected waterbody with its exact OSM geometry
+- [x] Highlight the selected waterbody with a filtered duplicate water layer so the outline stays exact across tile boundaries
 - [x] Use a light fill and colored outline for selected water
+- [x] Remove the full OSM geometry fetch from the click path
+- [x] Remove per-selection auto-fit and dynamic geometry sources
 - [x] Dim everything outside Poland with a mask
 - [x] Keep the Poland border visible above the mask
 
@@ -46,6 +48,7 @@
 - [x] Fall back to a grid-based nearest waterbody lookup at overview zooms
 - [x] Remove the full 28,778 item scan from hover and click handlers
 - [x] Keep hover resolution name-only so pointer movement stays cheap
+- [x] Update selection with `setFilter` and `setPaintProperty` only
 - [x] Show the detail panel with live demo conditions and species chances
 
 ## Responsive verification
