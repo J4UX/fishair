@@ -11,21 +11,28 @@
     "back": "Back",
     "close": "Close",
     "search": "Search",
-    "noResults": "No results"
+    "noResults": "No results",
+    "skipToContent": "Skip to content"
   },
   "nav": {
     "home": "Home",
     "map": "Map",
     "alerts": "Alerts",
     "rybopedia": "Rybopedia",
-    "profile": "Profile"
+    "profile": "Profile",
+    "breadcrumb": "Breadcrumb",
+    "mainNavigation": "Main navigation",
+    "menu": "Menu",
+    "language": "Language"
   },
   "home": {
     "hero": {
       "title": "Find Your Perfect Catch",
       "subtitle": "FISH.AIR uses advanced weather and environmental data analysis to help anglers in Poland find the best spots and conditions for a successful catch.",
       "cta": "Discover Spots",
-      "secondaryCta": "How It Works"
+      "secondaryCta": "How It Works",
+      "scroll": "Scroll to explore",
+      "visualAlt": "Anglers by a lake with a large pike"
     },
     "features": {
       "title": "Smart Fishing",
@@ -41,7 +48,7 @@
         },
         "rybopedia": {
           "title": "Fish Encyclopedia",
-          "description": "Comprehensive knowledge base about fish found in Polish waters — from biology to fishing techniques."
+          "description": "Comprehensive knowledge base about fish found in Polish waters, from biology to fishing techniques."
         },
         "forecast": {
           "title": "Bite Forecast",
@@ -60,7 +67,7 @@
         {
           "name": "Anna W.",
           "role": "Fishing Enthusiast",
-          "text": "The map is incredibly accurate. I found spots I had no idea about. The Rybopedia is a treasure trove of knowledge — I recommend it to anyone starting their fishing journey."
+          "text": "The map is incredibly accurate. I found spots I had no idea about. The Rybopedia is a treasure trove of knowledge. I recommend it to anyone starting their fishing journey."
         },
         {
           "name": "Tomasz R.",
@@ -72,6 +79,7 @@
     "team": {
       "title": "Our Team",
       "description": "We are a group of technology and fishing enthusiasts who joined forces to create the tool we always needed ourselves.",
+      "imageAlt": "The FISH.AIR team by a lake with a large pike",
       "members": {
         "konstancja": {
           "name": "Konstancja Krychowska",
@@ -108,12 +116,16 @@
       "poor": "Poor conditions",
       "lake": "Lake",
       "river": "River",
-      "reservoir": "Reservoir"
+      "reservoir": "Reservoir",
+      "water": "Water",
+      "selectedConditions": "Selected waterbody conditions"
     },
     "filters": {
       "title": "Filters",
+      "all": "All",
       "fishSpecies": "Fish species",
       "waterType": "Water type",
+      "region": "Region",
       "conditions": "Conditions",
       "distance": "Distance",
       "apply": "Apply",
@@ -132,12 +144,26 @@
       "permits": "Required Permits",
       "cloudCover": "Cloud cover",
       "realtimeBiteChance": "Real-time bite chance",
-      "loadingConditions": "Fetching current conditions..."
+      "loadingConditions": "Fetching current conditions...",
+      "conditions": "Conditions",
+      "coordinates": "Coordinates"
     },
     "map": {
       "scrollToZoom": "Scroll to zoom · Drag to pan",
       "noSpotsFound": "No fishing spots found",
-      "loadingSpots": "Loading spots..."
+      "loadingSpots": "Loading spots...",
+      "searchPlaceholder": "Search for a lake, river, or reservoir",
+      "searchHint": "Type at least 2 characters",
+      "noSearchResults": "No results",
+      "clearSearch": "Clear search",
+      "results": "{count, plural, one {# waterbody} other {# waterbodies}}",
+      "showing": "Showing {shown} of {total}",
+      "loadError": "Could not load map data.",
+      "retry": "Try again",
+      "listTitle": "Waterbodies",
+      "demoNotice": "Demo data: conditions and species are generated for this prototype.",
+      "closePanel": "Close panel",
+      "clickForDetails": "Click for details"
     },
     "regions": {
       "warminskoMazurskie": "Warmian-Masurian",
@@ -148,7 +174,14 @@
       "pomorskie": "Pomeranian",
       "wielkopolskie": "Greater Poland",
       "kujawskoPomorskie": "Kuyavian-Pomeranian",
-      "zachodniopomorskie": "West Pomeranian"
+      "zachodniopomorskie": "West Pomeranian",
+      "lubelskie": "Lublin",
+      "lubuskie": "Lubusz",
+      "lodzkie": "Łódź",
+      "malopolskie": "Lesser Poland",
+      "opolskie": "Opole",
+      "slaskie": "Silesian",
+      "swietokrzyskie": "Holy Cross"
     },
     "species": {
       "pike": "Pike",
@@ -163,7 +196,8 @@
       "whitefish": "Whitefish",
       "brownTrout": "Brown Trout",
       "grayling": "Grayling",
-      "carp": "Carp"
+      "carp": "Carp",
+      "roach": "Roach"
     }
   },
   "alerts": {
@@ -197,7 +231,9 @@
       "date": "Date",
       "active": "Active",
       "triggered": "Triggered",
-      "dismissed": "Dismissed"
+      "dismissed": "Dismissed",
+      "delete": "Delete alert",
+      "actions": "Actions"
     },
     "empty": {
       "title": "No alerts",
@@ -253,7 +289,8 @@
       "spawning": "Spawning",
       "bestBait": "Best Bait",
       "bestTime": "Best Time",
-      "difficulty": "Difficulty"
+      "difficulty": "Difficulty",
+      "taxonomy": "Taxonomy"
     },
     "noResults": {
       "title": "No species found",
@@ -286,7 +323,7 @@
       "perch": {
         "name": "Perch",
         "overview": "Perch is a common predator with characteristic striped colouring. One of the most frequently caught species in Polish waters, popular with beginners and experienced anglers alike.",
-        "habitat": "Inhabits diverse waters \u2014 lakes, rivers, ponds, reservoirs. Prefers hard-bottomed areas with underwater structures.",
+        "habitat": "Inhabits diverse waters: lakes, rivers, ponds, reservoirs. Prefers hard-bottomed areas with underwater structures.",
         "behavior": "Juveniles school; adults hunt alone or in small groups. Active mainly during the day.",
         "fishing": "Spinning (small jerkbaits, soft plastics, spinners), bottom and float fishing with worm. Takes natural and artificial baits readily.",
         "season": "Year-round (no closed season). Best bites from spring to autumn. Active under ice in winter.",
@@ -366,7 +403,7 @@
       "roach": {
         "name": "Roach",
         "overview": "Roach is one of the most widespread fish in Poland, occurring in abundance across diverse waters. It is an excellent species for beginner anglers.",
-        "habitat": "Ubiquitous \u2014 lakes, rivers, canals, ponds, reservoirs. Prefers still and slow-flowing waters.",
+        "habitat": "Ubiquitous: lakes, rivers, canals, ponds, reservoirs. Prefers still and slow-flowing waters.",
         "behavior": "Forms large shoals. Feeds mainly in mid-water and near the bottom. Active throughout the day.",
         "fishing": "Float and bottom fishing. Takes small natural and plant baits readily.",
         "season": "Year-round (no closed season). Best bites in spring and autumn.",

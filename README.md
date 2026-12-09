@@ -27,7 +27,24 @@ To learn more about Next.js, take a look at the following resources:
 - [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
 - [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome.
+
+## Map prototype data
+
+The upgraded map page uses a generated searchable index in `public/data/waterbodies.json`.
+It contains named polish waterbodies with demo bite chances and species assignments.
+
+- Rebuild the index from an Overpass export:
+  `npm run build:map-index -- path/to/poland-waterbodies.json`
+- Seed matching demo records into Payload:
+  `npm run seed:map`
+
+The map renders Carto and OpenStreetMap data. Keep the map attribution visible when embedding it elsewhere.
+
+## Delivery checklists
+
+The 2026 revamp and map upgrade checklists live in [`checklists/`](./checklists).
+Start with [`checklists/TASK_CHECKLIST.md`](./checklists/TASK_CHECKLIST.md).
 
 ## Deploy on Vercel
 

@@ -11,21 +11,28 @@
     "back": "Powrót",
     "close": "Zamknij",
     "search": "Szukaj",
-    "noResults": "Brak wyników"
+    "noResults": "Brak wyników",
+    "skipToContent": "Przejdź do treści"
   },
   "nav": {
     "home": "Strona Główna",
     "map": "Mapa",
     "alerts": "Alerty",
     "rybopedia": "Rybopedia",
-    "profile": "Profil"
+    "profile": "Profil",
+    "breadcrumb": "Ścieżka nawigacji",
+    "mainNavigation": "Nawigacja główna",
+    "menu": "Menu",
+    "language": "Język"
   },
   "home": {
     "hero": {
       "title": "Znajdź Swój Idealny Łów",
       "subtitle": "FISH.AIR wykorzystuje zaawansowaną analizę danych pogodowych i środowiskowych, aby pomóc wędkarzom w Polsce znaleźć najlepsze miejsca i warunki do udanego połowu.",
       "cta": "Odkryj Miejsca",
-      "secondaryCta": "Jak To Działa"
+      "secondaryCta": "Jak To Działa",
+      "scroll": "Przewiń, aby zobaczyć więcej",
+      "visualAlt": "Wędkarze nad jeziorem z dużym szczupakiem"
     },
     "features": {
       "title": "Inteligentne Wędkowanie",
@@ -41,7 +48,7 @@
         },
         "rybopedia": {
           "title": "Encyklopedia Ryb",
-          "description": "Kompleksowa baza wiedzy o rybach występujących w polskich wodach — od biologii po techniki połowu."
+          "description": "Kompleksowa baza wiedzy o rybach występujących w polskich wodach, od biologii po techniki połowu."
         },
         "forecast": {
           "title": "Prognoza Brań",
@@ -60,7 +67,7 @@
         {
           "name": "Anna W.",
           "role": "Pasjonatka wędkarstwa",
-          "text": "Mapa jest niesamowicie dokładna. Znalazłam miejsca, o których nie miałam pojęcia. Rybopedia to kopalnia wiedzy — polecam każdemu, kto zaczyna przygodę z wędkarstwem."
+          "text": "Mapa jest niesamowicie dokładna. Znalazłam miejsca, o których nie miałam pojęcia. Rybopedia to kopalnia wiedzy. Polecam każdemu, kto zaczyna przygodę z wędkarstwem."
         },
         {
           "name": "Tomasz R.",
@@ -72,6 +79,7 @@
     "team": {
       "title": "Nasz Zespół",
       "description": "Jesteśmy grupą pasjonatów technologii i wędkarstwa, którzy połączyli siły, aby stworzyć narzędzie, jakiego sami zawsze potrzebowaliśmy.",
+      "imageAlt": "Zespół FISH.AIR nad jeziorem z dużym szczupakiem",
       "members": {
         "konstancja": {
           "name": "Konstancja Krychowska",
@@ -108,12 +116,16 @@
       "poor": "Słabe warunki",
       "lake": "Jezioro",
       "river": "Rzeka",
-      "reservoir": "Zalew"
+      "reservoir": "Zalew",
+      "water": "Wody",
+      "selectedConditions": "Warunki zaznaczonego łowiska"
     },
     "filters": {
       "title": "Filtry",
+      "all": "Wszystkie",
       "fishSpecies": "Gatunek ryby",
       "waterType": "Typ wody",
+      "region": "Województwo",
       "conditions": "Warunki",
       "distance": "Odległość",
       "apply": "Zastosuj",
@@ -132,12 +144,26 @@
       "permits": "Wymagane Zezwolenia",
       "cloudCover": "Zachmurzenie",
       "realtimeBiteChance": "Bieżąca szansa na branie",
-      "loadingConditions": "Pobieranie aktualnych warunków..."
+      "loadingConditions": "Pobieranie aktualnych warunków...",
+      "conditions": "Warunki",
+      "coordinates": "Współrzędne"
     },
     "map": {
       "scrollToZoom": "Scroluj, by przybliżyć · Przeciągnij, by przesuwać",
       "noSpotsFound": "Nie znaleziono łowisk",
-      "loadingSpots": "Ładowanie łowisk..."
+      "loadingSpots": "Ładowanie łowisk...",
+      "searchPlaceholder": "Szukaj jeziora, rzeki lub zalewu",
+      "searchHint": "Wpisz co najmniej 2 znaki",
+      "noSearchResults": "Brak wyników",
+      "clearSearch": "Wyczyść wyszukiwanie",
+      "results": "{count, plural, one {# łowisko} few {# łowiska} many {# łowisk} other {# łowisk}}",
+      "showing": "Pokazano {shown} z {total}",
+      "loadError": "Nie udało się załadować danych mapy.",
+      "retry": "Spróbuj ponownie",
+      "listTitle": "Lista łowisk",
+      "demoNotice": "Dane demonstracyjne: warunki i gatunki są generowane na potrzeby prototypu.",
+      "closePanel": "Zamknij panel",
+      "clickForDetails": "Kliknij, aby zobaczyć szczegóły"
     },
     "regions": {
       "warminskoMazurskie": "Warmińsko-Mazurskie",
@@ -148,7 +174,14 @@
       "pomorskie": "Pomorskie",
       "wielkopolskie": "Wielkopolskie",
       "kujawskoPomorskie": "Kujawsko-Pomorskie",
-      "zachodniopomorskie": "Zachodniopomorskie"
+      "zachodniopomorskie": "Zachodniopomorskie",
+      "lubelskie": "Lubelskie",
+      "lubuskie": "Lubuskie",
+      "lodzkie": "Łódzkie",
+      "malopolskie": "Małopolskie",
+      "opolskie": "Opolskie",
+      "slaskie": "Śląskie",
+      "swietokrzyskie": "Świętokrzyskie"
     },
     "species": {
       "pike": "Szczupak",
@@ -163,7 +196,8 @@
       "whitefish": "Sieja",
       "brownTrout": "Pstrąg",
       "grayling": "Lipień",
-      "carp": "Karp"
+      "carp": "Karp",
+      "roach": "Płoć"
     }
   },
   "alerts": {
@@ -197,7 +231,9 @@
       "date": "Data",
       "active": "Aktywny",
       "triggered": "Wyzwolony",
-      "dismissed": "Odrzucony"
+      "dismissed": "Odrzucony",
+      "delete": "Usuń alert",
+      "actions": "Akcje"
     },
     "empty": {
       "title": "Brak alertów",
@@ -253,7 +289,8 @@
       "spawning": "Tarło",
       "bestBait": "Najlepsza przynęta",
       "bestTime": "Najlepszy czas",
-      "difficulty": "Trudność"
+      "difficulty": "Trudność",
+      "taxonomy": "Taksonomia"
     },
     "noResults": {
       "title": "Nie znaleziono gatunków",
@@ -286,7 +323,7 @@
       "perch": {
         "name": "Okoń",
         "overview": "Okoń to pospolity drapieżnik o charakterystycznym pasiastym ubarwieniu. Jest jednym z najczęściej łowionych gatunków w polskich wodach, cenionym zarówno przez początkujących, jak i zaawansowanych wędkarzy.",
-        "habitat": "Zasiedla różnorodne wody — jeziora, rzeki, stawy, zbiorniki zaporowe. Preferuje miejsca z twardym dnem i obecnością struktur podwodnych.",
+        "habitat": "Zasiedla różnorodne wody: jeziora, rzeki, stawy, zbiorniki zaporowe. Preferuje miejsca z twardym dnem i obecnością struktur podwodnych.",
         "behavior": "Młode osobniki tworzą ławice, dorosłe polują samotnie lub w małych grupach. Aktywne głównie w ciągu dnia.",
         "fishing": "Spinning (małe woblery, gumy, obrotówki), metoda gruntowa i spławikowa na robaka. Okoń chętnie bierze na przynęty naturalne i sztuczne.",
         "season": "Cały rok (bez okresu ochronnego). Najlepsze brań od wiosny do jesieni. Zimą aktywny pod lodem.",
@@ -366,7 +403,7 @@
       "roach": {
         "name": "Płoć",
         "overview": "Płoć to jedna z najpospolitszych ryb w Polsce, masowo występująca w różnorodnych wodach. Jest doskonałym gatunkiem dla początkujących wędkarzy.",
-        "habitat": "Wszechobecna — jeziora, rzeki, kanały, stawy, zbiorniki zaporowe. Preferuje wody stojące i wolno płynące.",
+        "habitat": "Wszechobecna: jeziora, rzeki, kanały, stawy, zbiorniki zaporowe. Preferuje wody stojące i wolno płynące.",
         "behavior": "Tworzy duże ławice. Żeruje głównie w toni wodnej i przy dnie. Aktywna przez cały dzień.",
         "fishing": "Metoda spławikowa i gruntowa. Płoć chętnie bierze na drobne przynęty naturalne i roślinne.",
         "season": "Cały rok (bez okresu ochronnego). Najlepsze brań wiosną i jesienią.",

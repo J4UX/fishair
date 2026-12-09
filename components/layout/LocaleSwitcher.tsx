@@ -1,47 +1,59 @@
-"use client";
+"use client"
 
-import { useLocale } from "next-intl";
-import { usePathname, useRouter } from "@/src/i18n/navigation";
-import { startTransition } from "react";
-import { Button } from "@/components/ui/button";
+import { startTransition } from "react"
+import { useLocale, useTranslations } from "next-intl"
+import { Check, Globe } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Globe } from "lucide-react";
+} from "@/components/ui/dropdown-menu"
+import { usePathname, useRouter } from "@/src/i18n/navigation"
 
 export function LocaleSwitcher() {
-  const locale = useLocale();
-  const pathname = usePathname();
-  const router = useRouter();
+  const locale = useLocale()
+  const t = useTranslations("common")
+  const pathname = usePathname()
+  const router = useRouter()
+
   const switchLocale = (nextLocale: "pl" | "en") => {
     startTransition(() => {
-      router.replace(pathname, { locale: nextLocale });
-    });
-  };
+      router.replace(pathname, { locale: nextLocale })
+    })
+  }
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="size-9" />}>
-        <Globe data-icon="inline-start" />
-        <span className="sr-only">{locale.toUpperCase()}</span>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5 px-2.5"
+            aria-label={t("language")}
+          />
+        }
+      >
+        <Globe className="size-3.5" />
+        <span className="text-xs font-semibold uppercase">{locale}</span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem
-          onClick={() => switchLocale("pl")}
-          className={locale === "pl" ? "bg-accent" : ""}
-        >
-          Polski
+      <DropdownMenuContent align="end" className="min-w-40">
+        <DropdownMenuItem onClick={() => switchLocale("pl")}>
+          <Check
+            className={locale === "pl" ? "size-3.5" : "size-3.5 opacity-0"}
+          />
+          {t("polish")}
         </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => switchLocale("en")}
-          className={locale === "en" ? "bg-accent" : ""}
-        >
-          English
+        <DropdownMenuItem onClick={() => switchLocale("en")}>
+          <Check
+            className={locale === "en" ? "size-3.5" : "size-3.5 opacity-0"}
+          />
+          {t("english")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
-  );
+  )
 }
